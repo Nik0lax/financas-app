@@ -577,9 +577,8 @@ function viewDash(){
   const recent=[...mt].sort((a,b)=>b.date.localeCompare(a.date)||(b.u||0)-(a.u||0)).slice(0,5);
   const recCard=`<div class="card" style="--i:10"><h3>Últimos lançamentos <a href="#" class="lnk" data-act="nav" data-v="tx">ver todos</a></h3>
       <div class="list">${recent.length?recent.map((t,i)=>txRow(t,i,false)).join(""):'<p class="hint">Nada neste mês ainda.</p>'}</div></div>`;
-  const top=[insCard,dueCard||orcCard].filter(Boolean), bottom=[recCard,dueCard?orcCard:""].filter(Boolean);
-  const grid=(cls,arr)=>arr.length?`<div class="grid ${arr.length>1?cls:""} rise" style="margin-top:16px">${arr.join("")}</div>`:"";
-  return `<div class="view">
+  // ordem: a vencer, categorias + destaques, orçamento + 6 meses, últimos lançamentos
+    return `<div class="view">
   <div class="grid g4 rise">
     <div class="card hero" style="--i:0"><div class="k">Saldo do mês</div><div class="big" data-count="${saldo}">${brl(0)}</div>${cmp}
       <div class="chips"><span class="chip up">▲ ${brl(rec)}</span><span class="chip dn">▼ ${brl(des)}</span></div>${mprog()}</div>
@@ -588,13 +587,15 @@ function viewDash(){
     <div class="card kpi" style="--i:3"><div class="k"><i class="dot" style="background:var(--mut)"></i>Taxa de poupança</div><div class="v" data-count="${poup}" data-kind="pct">0%</div></div>
     <div class="card kpi" style="--i:4"><div class="k"><i class="dot" style="background:var(--amber)"></i>Saldo acumulado</div><div class="v ${acc<0?"neg":""}" data-count="${acc}">${brl(0)}</div></div>
   </div>
-  ${grid("g2",top)}
-  <div class="grid g2 rise" style="margin-top:16px">
-    <div class="card" style="--i:8"><h3>Despesas por categoria</h3>${donut}</div>
+  ${dueCard?`<div class="grid rise" style="margin-top:16px">${dueCard}</div>`:""}
+  <div class="grid ${insCard?"g2":""} rise" style="margin-top:16px">
+    <div class="card" style="--i:5"><h3>Despesas por categoria</h3>${donut}</div>${insCard}
+  </div>
+  <div class="grid g2 rise" style="margin-top:16px">${orcCard}
     <div class="card bars" style="--i:9"><h3>Últimos 6 meses <span class="lg"><span><i style="background:var(--green)"></i>Receitas</span><span><i style="background:var(--red)"></i>Despesas</span></span></h3>
       <svg viewBox="0 0 ${W} ${H+30}">${bars}</svg></div>
   </div>
-  ${grid("g3",bottom)}
+  <div class="grid rise" style="margin-top:16px">${recCard}</div>
   </div>`;
 }
 function txRow(t,i,acts=true){
