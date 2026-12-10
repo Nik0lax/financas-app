@@ -353,6 +353,23 @@ button.srow:active,button.srow:hover{background:var(--card2)}
 .osum{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;gap:10px}
 .osum b{font-size:22px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .osum small{color:var(--mut);font-size:13px}
+/* formulário de lançamento */
+.valbig input{font-variant-numeric:tabular-nums}
+.msug{display:flex;gap:8px;overflow-x:auto;margin:8px -2px 0;padding:0 2px;scrollbar-width:none}
+.msug::-webkit-scrollbar{display:none}
+.msug:empty{display:none}
+.sug{flex:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:99px;background:var(--card2);font-size:13.5px;font-weight:600;color:var(--txt)}
+.pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none}
+.pill{min-height:40px;padding:0 14px;border-radius:10px;background:var(--card2);font-weight:650;font-size:14px;color:var(--mut);transition:background var(--fast),color var(--fast),box-shadow var(--fast)}
+.pill.on{background:var(--card);color:var(--txt);box-shadow:inset 0 0 0 2px var(--acc)}
+.drow{display:flex;gap:8px;align-items:center}
+.drow input{flex:1;min-width:0;min-height:40px!important}
+.rephint{color:var(--mut);font-size:12.5px;margin-top:8px;line-height:1.45}
+.repn{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:600}
+.repn input{width:84px!important;text-align:center}
+.repn[hidden]{display:none}
 @media(max-width:380px){.sypill span{display:none}.hero .big{font-size:34px}}
 
 /* ---------- tablet / PC ---------- */
@@ -784,40 +801,62 @@ function applyTheme(){
 }
 
 /* ============ modal ============ */
-let editing=null, mtype="despesa";
+let editing=null, mtype="despesa", fd={};
 function openModal(id){
   editing=id?S.tx.find(t=>t.id===id):null;
   mtype=editing?editing.type:"despesa";
+  const lastOf=S.tx.filter(x=>x.type===mtype).at(-1);
+  fd=editing?{cents:Math.round(editing.value*100),desc:editing.desc||"",cat:editing.cat,method:editing.method||"Pix",date:editing.date,rep:"um",n:3}
+    :{cents:0,desc:"",cat:lastOf?.cat||"",method:S.tx.at(-1)?.method||"Pix",date:(mkey()===todayStr().slice(0,7)?todayStr():mkey()+"-01"),rep:"um",n:3};
   drawModal(); $("#ov").classList.add("show");
   setTimeout(()=>$("#f_val")?.focus(),250);
 }
+const yesterdayStr=()=>{const d=new Date();d.setDate(d.getDate()-1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 function drawModal(){
-  const lastOf=S.tx.filter(x=>x.type===mtype).at(-1);
-  const t=editing||{date:(mkey()===todayStr().slice(0,7)?todayStr():mkey()+"-01"),value:"",desc:"",method:S.tx.at(-1)?.method||"Pix",cat:lastOf?.cat||""};
-  const sel=S.cats[mtype].some(c=>c.name===t.cat)?t.cat:(S.cats[mtype][0]?.name||"");
-  const cats=S.cats[mtype].map(c=>`<button type="button" data-act="pickcat" data-v="${esc(c.name)}" class="${sel===c.name?"on":""}"><span>${c.emoji}</span><em>${esc(c.name)}</em></button>`).join("");
+  if(!S.cats[mtype].some(c=>c.name===fd.cat))fd.cat=S.tx.filter(x=>x.type===mtype).at(-1)?.cat||S.cats[mtype][0]?.name||"";
+  const cats=S.cats[mtype].map(c=>`<button type="button" data-act="pickcat" data-v="${esc(c.name)}" class="${fd.cat===c.name?"on":""}"><span>${c.emoji}</span><em>${esc(c.name)}</em></button>`).join("");
+  const fromRec=editing?.rec?`<p class="rephint" style="margin:-6px 0 14px">Este lançamento vem de uma conta fixa: a edição muda só este mês.</p>`:"";
   $("#modal").innerHTML=`<h2>${editing?"Editar lançamento":"Novo lançamento"}<button class="ib" data-act="close" aria-label="Fechar">${ic("x")}</button></h2>
   <div class="tt ${mtype==="receita"?"rec":""}"><button data-act="mtype" data-v="despesa" class="${mtype==="despesa"?"on":""}">Despesa</button><button data-act="mtype" data-v="receita" class="${mtype==="receita"?"on":""}">Receita</button></div>
-  <div class="fld valbig"><label>Valor (R$)</label><input id="f_val" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" value="${t.value}"></div>
-  <div class="fld"><label>Descrição</label><input id="f_desc" type="text" maxlength="80" placeholder="Ex.: Supermercado" value="${esc(t.desc)}"></div>
-  <div class="fld"><span class="lb">Categoria</span><div class="catpick">${cats}</div><input type="hidden" id="f_cat" value="${esc(sel)}"></div>
-  <div class="fld"><label>Data</label><input id="f_date" type="date" value="${t.date}"></div>
-  <div class="fld"><div class="r"><div><label>Forma de pagamento</label><select id="f_met">${METHODS.map(m=>`<option ${t.method===m?"selected":""}>${m}</option>`).join("")}</select></div>
-  ${editing?"<div></div>":`<div><label>Repetir (meses)</label><input id="f_rep" type="number" min="1" max="60" value="1"></div>`}</div></div>
-  ${editing?"":`<label class="chkrow"><input type="checkbox" id="f_fix"> Conta fixa (repete todo mês)</label>`}
-  <div class="macts">${editing?`<button class="btn danger" data-act="mdel" aria-label="Excluir lançamento">${ic("trash")}</button>`:""}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="save">${editing?"Salvar":"Adicionar"}</button></div>`;
+  <div class="fld valbig"><label for="f_val">Valor</label><input id="f_val" type="text" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" value="${fd.cents?brl(fd.cents/100):""}"></div>
+  ${fromRec}
+  <div class="fld"><label for="f_desc">Descrição</label><input id="f_desc" type="text" maxlength="80" placeholder="${mtype==="receita"?"Ex.: Salário":"Ex.: Supermercado"}" value="${esc(fd.desc)}" autocomplete="off"><div class="msug" id="f_sug"></div></div>
+  <div class="fld"><span class="lb">Categoria</span><div class="catpick">${cats}</div></div>
+  <div class="fld"><span class="lb">${mtype==="receita"?"Recebido por":"Forma de pagamento"}</span><div class="pills" id="f_mets">${METHODS.map(m=>`<button type="button" class="pill ${fd.method===m?"on":""}" data-act="pickmet" data-v="${m}">${m}</button>`).join("")}</div></div>
+  <div class="fld"><label for="f_date">Data</label><div class="drow" id="f_dates"><button type="button" class="pill" data-act="pickdate" data-v="hoje">Hoje</button><button type="button" class="pill" data-act="pickdate" data-v="ontem">Ontem</button><input id="f_date" type="date" value="${fd.date}"></div></div>
+  ${editing?"":`<div class="fld"><span class="lb">Repetir</span><div class="seg2" id="f_reps">${[["um","Uma vez"],["parc","Parcelas"],["fixo","Todo mês"]].map(([v,l])=>`<button type="button" data-act="pickrep" data-v="${v}" class="${fd.rep===v?"on":""}">${l}</button>`).join("")}</div>
+    <label class="repn" ${fd.rep==="parc"?"":"hidden"}>em <input id="f_rep" class="inp" type="number" min="2" max="60" inputmode="numeric" value="${fd.n}"> meses</label><p class="rephint" id="f_rephint"></p></div>`}
+  <div class="macts">${editing?`<button class="btn danger" data-act="mdel" aria-label="Excluir lançamento">${ic("trash")}</button>`:""}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="save" id="f_save"></button></div>`;
+  markDate();updForm();showSug();
+}
+function markDate(){const t=todayStr(),y=yesterdayStr();$$("#f_dates .pill").forEach(b=>b.classList.toggle("on",(b.dataset.v==="hoje"&&fd.date===t)||(b.dataset.v==="ontem"&&fd.date===y)))}
+function updForm(){
+  const v=fd.cents?brl(fd.cents/100):"";
+  const sb=$("#f_save");if(sb)sb.textContent=editing?"Salvar":`Adicionar${v?" "+v:""}`;
+  const h=$("#f_rephint");if(!h)return;
+  h.textContent=fd.rep==="fixo"?"Cria este lançamento todo mês, no mesmo dia. Para parar, use Ajustes → Contas fixas."
+    :fd.rep==="parc"?`${fd.n}× de ${v||"R$ 0,00"} (o valor acima é de cada parcela).`:"";
+}
+function showSug(){
+  const el=$("#f_sug");if(!el)return;
+  const q=fd.desc.trim().toLowerCase(),m=new Map();
+  S.tx.filter(t=>t.type===mtype&&t.desc&&!t.rec).forEach(t=>{const d=t.desc.replace(/ \(\d+\/\d+\)$/,""),k=d.toLowerCase();
+    const o=m.get(k)||{d,n:0,u:0,cat:t.cat,method:t.method};o.n++;if((t.u||0)>=o.u){o.u=t.u||0;o.cat=t.cat;o.method=t.method}m.set(k,o)});
+  const l=[...m.entries()].filter(([k])=>k!==q&&(!q||k.includes(q))).sort((a,b)=>(q?(b[0].startsWith(q)-a[0].startsWith(q)):0)||b[1].n-a[1].n||b[1].u-a[1].u).slice(0,4);
+  el.innerHTML=editing?"":l.map(([,o])=>`<button type="button" class="sug" data-act="sug" data-d="${esc(o.d)}" data-c="${esc(o.cat)}" data-m="${esc(o.method||"")}"><span>${cinfo(mtype,o.cat).emoji}</span>${esc(o.d)}</button>`).join("");
 }
 function closeModal(){$("#ov").classList.remove("show")}
 function shake(el){el.animate([{transform:"translateX(0)"},{transform:"translateX(-8px)"},{transform:"translateX(8px)"},{transform:"translateX(-5px)"},{transform:"none"}],{duration:350});el.focus()}
 function saveTx(){
-  const v=parseFloat($("#f_val").value), date=$("#f_date").value, cat=$("#f_cat").value;
+  const v=fd.cents/100, date=fd.date, cat=fd.cat;
   if(!(v>0)) return shake($("#f_val"));
   if(!date) return shake($("#f_date"));
-  const base={type:mtype,cat,desc:$("#f_desc").value.trim(),method:$("#f_met").value,value:Math.round(v*100)/100};
+  if(!cat) return toast("Escolha uma categoria");
+  const base={type:mtype,cat,desc:fd.desc.trim(),method:fd.method,value:v};
   if(editing){Object.assign(editing,base,{date,u:Date.now()})}
   else{
-    const n=Math.max(1,Math.min(60,parseInt($("#f_rep")?.value)||1));
-    if($("#f_fix")?.checked){S.rec.push({id:uid(),u:Date.now(),day:+date.slice(8,10),start:date.slice(0,7),...base});genRec()}
+    const n=fd.rep==="parc"?Math.max(2,Math.min(60,parseInt(fd.n)||2)):1;
+    if(fd.rep==="fixo"){S.rec.push({id:uid(),u:Date.now(),day:+date.slice(8,10),start:date.slice(0,7),...base});genRec()}
     else for(let i=0;i<n;i++) S.tx.push({id:uid(),u:Date.now(),...base,date:addMonths(date,i),desc:n>1?`${base.desc||cat} (${i+1}/${n})`:base.desc});
     const [y,m]=date.split("-").map(Number); cur={y,m:m-1};
   }
@@ -882,11 +921,15 @@ document.addEventListener("click",e=>{
     case"edit":openModal(a.dataset.id);break;
     case"del":delTx(a.dataset.id);break;
     case"close":closeModal();break;
-    case"mtype":{mtype=a.dataset.v;const v=$("#f_val").value,d=$("#f_desc").value,dt=$("#f_date").value,m=$("#f_met").value,r=$("#f_rep")?.value,fx=$("#f_fix")?.checked;
-      drawModal();$("#f_val").value=v;$("#f_desc").value=d;$("#f_date").value=dt;$("#f_met").value=m;if(r&&$("#f_rep"))$("#f_rep").value=r;if(fx&&$("#f_fix"))$("#f_fix").checked=true;}
-      break;
+    case"mtype":if(mtype!==a.dataset.v){mtype=a.dataset.v;drawModal()}break;
+    case"pickmet":fd.method=a.dataset.v;$$("#f_mets .pill").forEach(b=>b.classList.toggle("on",b===a));break;
+    case"pickdate":fd.date=a.dataset.v==="hoje"?todayStr():yesterdayStr();$("#f_date").value=fd.date;markDate();break;
+    case"pickrep":fd.rep=a.dataset.v;$$("#f_reps button").forEach(b=>b.classList.toggle("on",b===a));$(".repn").hidden=fd.rep!=="parc";updForm();break;
+    case"sug":fd.desc=a.dataset.d;fd.cat=a.dataset.c;if(METHODS.includes(a.dataset.m))fd.method=a.dataset.m;
+      $("#f_desc").value=fd.desc;$$(".catpick button").forEach(b=>b.classList.toggle("on",b.dataset.v===fd.cat));$$("#f_mets .pill").forEach(b=>b.classList.toggle("on",b.dataset.v===fd.method));
+      $(".catpick button.on")?.scrollIntoView({block:"nearest",inline:"center"});showSug();break;
     case"save":saveTx();break;
-    case"pickcat":$("#f_cat").value=a.dataset.v;$$(".catpick button").forEach(b=>b.classList.toggle("on",b===a));break;
+    case"pickcat":fd.cat=a.dataset.v;$$(".catpick button").forEach(b=>b.classList.toggle("on",b===a));break;
     case"mdel":{const id=editing?.id;closeModal();if(id)delTx(id);break}
     case"ftype":filt.type=a.dataset.v;$$("#ftype button").forEach(b=>b.classList.toggle("on",b===a));renderTxList();break;
     case"sync":if(!(SY.url&&SY.key)){view="cfg";sub="sync";render()}else sync(true);break;
@@ -933,6 +976,10 @@ function autoConnect(){
 }
 document.addEventListener("input",e=>{
   if(e.target.id==="fq"){filt.q=e.target.value;renderTxList()}
+  if(e.target.id==="f_val"){const c=+(e.target.value.replace(/\D/g,"").slice(0,11))||0;fd.cents=c;e.target.value=c?brl(c/100):"";updForm()}
+  if(e.target.id==="f_desc"){fd.desc=e.target.value;showSug()}
+  if(e.target.id==="f_date"){fd.date=e.target.value;markDate()}
+  if(e.target.id==="f_rep"){fd.n=e.target.value;updForm()}
   if(e.target.id==="sy_url"||e.target.id==="sy_key"){clearTimeout(syConT);syConT=setTimeout(autoConnect,900)}
 });
 document.addEventListener("change",e=>{
@@ -941,6 +988,8 @@ document.addEventListener("change",e=>{
   if(e.target.id==="file"){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.tx)||!d.cats?.despesa||!d.cats?.receita)throw 0;
     if(confirm(`Restaurar backup com ${d.tx.length} lançamentos? Os dados atuais serão substituídos.`)){const th=S.theme,old=S.tx,ids=new Set(d.tx.map(t=>t.id));S=d;S.theme=th;S.del=S.del||{};S.rec=S.rec||[];old.forEach(t=>{if(!ids.has(t.id))S.del[t.id]=Date.now()});S.tx.forEach(t=>{t.u=t.u||Date.now()});S.catsU=Date.now();save();applyTheme();render();toast("Backup restaurado ✓")}}catch(_){toast("Arquivo de backup inválido")}};r.readAsText(f);e.target.value=""}
 });
+// no valor com máscara, o cursor fica sempre no fim (os dígitos entram pela direita)
+["focusin","click","keyup"].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.id==="f_val"){const n=e.target.value.length;requestAnimationFrame(()=>{try{e.target.setSelectionRange(n,n)}catch(_){}})}}));
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape")closeModal();
   if(e.key==="Enter"&&$("#ov").classList.contains("show")&&e.target.tagName==="INPUT")(e.target.id==="bud_val"?saveBud():saveTx());
