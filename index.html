@@ -731,8 +731,8 @@ function delTx(id){
 }
 
 /* ============ toast ============ */
-function toast(msg,undo){
-  const el=document.createElement("div"); el.className="toast"; el.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Desfazer</button>':""}`;
+function toast(msg,undo,btn="Desfazer"){
+  const el=document.createElement("div"); el.className="toast"; el.innerHTML=`<span>${esc(msg)}</span>${undo?`<button>${btn}</button>`:""}`;
   $("#toasts").appendChild(el);
   const kill=()=>{el.classList.add("out");setTimeout(()=>el.remove(),300)};
   if(undo)el.querySelector("button").onclick=()=>{undo();kill()};
@@ -986,6 +986,24 @@ function initSync(){
 }
 if(genRec())persist();
 buildChrome(); applyTheme(); render(); initSync(); initLock(); checkDue(); hideSplash();
+/* ============ atualização automática ============ */
+// O iPhone costuma só "retomar" o app, sem recarregar. Ao voltar para o app, confere se o index.html mudou e recarrega.
+let pageHash=null,lastCheck=0;
+const hashOf=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
+async function checkUpdate(){
+  if(!/^https?:/.test(location.protocol)||Date.now()-lastCheck<30000)return;lastCheck=Date.now();
+  try{
+    const h=hashOf(await (await fetch("index.html",{cache:"no-store"})).text());
+    if(pageHash===null){pageHash=h;return}
+    if(h!==pageHash){
+      const busy=$("#ov").classList.contains("show")||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||"");
+      if(!busy)location.reload();else toast("Nova versão disponível",()=>location.reload(),"Atualizar");
+    }
+  }catch(e){}
+}
+checkUpdate();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
+if("serviceWorker"in navigator){let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)location.reload();had=true})}
 </script>
 </body>
 </html>
