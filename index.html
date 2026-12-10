@@ -332,6 +332,27 @@ button.srow:active,button.srow:hover{background:var(--card2)}
 .txcard .day .dn{text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
 .txcard .empty .btn{margin-top:4px}
 @media(min-width:861px){.txtools{position:static;margin:0 0 12px;padding:0;flex-direction:row;flex-wrap:wrap;align-items:center}.txtools .srch{flex:1;min-width:240px}.txtools .seg2{width:300px}.fchips{width:100%;margin:0;padding:0;flex-wrap:wrap}}
+/* Dashboard */
+.hero .cmp{font-size:13px;opacity:.75;margin:-8px 0 12px}
+.kpi .k{flex-wrap:wrap}
+.delta{font-size:11.5px;font-weight:700;margin-left:auto;white-space:nowrap}
+.card h3 .lnk{color:var(--acc);font-weight:700;text-decoration:none;text-transform:none;letter-spacing:0;font-size:13px}
+.ins{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:58px;padding:8px 0;color:var(--txt)}
+.ins+.ins{border-top:1px solid var(--line)}
+.ins .em{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:var(--card2);flex:none}
+.ins>b{flex:1;min-width:0;font-weight:600;font-size:14.5px;line-height:1.35}
+.ins>b small{display:block;color:var(--mut);font-weight:500;font-size:12.5px}
+.ins .chev{color:var(--mut);width:18px;height:18px;flex:none}
+.ins .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dd{width:38px;height:38px;border-radius:11px;background:var(--card2);display:grid;place-content:center;text-align:center;flex:none;line-height:1}
+.dd b{font-size:15px}.dd small{font-size:9.5px;font-weight:700;color:var(--mut);text-transform:uppercase}
+.legend div[data-act]{cursor:pointer;min-height:30px}
+.bar.dim{opacity:.35}
+.bhit{fill:transparent;cursor:pointer}
+.xl.on{fill:var(--txt);font-weight:800}
+.osum{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;gap:10px}
+.osum b{font-size:22px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.osum small{color:var(--mut);font-size:13px}
 @media(max-width:380px){.sypill span{display:none}.hero .big{font-size:34px}}
 
 /* ---------- tablet / PC ---------- */
@@ -499,53 +520,82 @@ function mprog(){
 function viewDash(){
   if(!S.tx.length) return emptyBox();
   const k=mkey(), mt=txOf(k), rec=sum(mt,"receita"), des=sum(mt,"despesa"), saldo=rec-des;
+  // no mês atual, compara com o mês passado até o mesmo dia
+  const tk=todayStr().slice(0,7), isCur=k===tk, pday=pad(Math.min(now.getDate(),new Date(cur.y,cur.m,0).getDate()));
+  const pd0=new Date(cur.y,cur.m-1,1), pk=`${pd0.getFullYear()}-${pad(pd0.getMonth()+1)}`, pm=txOf(pk).filter(t=>!isCur||t.date.slice(8)<=pday), prec=sum(pm,"receita"), pdes=sum(pm,"despesa");
+  const pName=pd0.toLocaleDateString("pt-BR",{month:"long"}), pWhen=isCur?`${pName} até o dia ${+pday}`:pName;
   const poup=rec>0?saldo/rec*100:0;
   const acc=S.tx.filter(t=>t.date<=k+"-31").reduce((a,t)=>a+(t.type==="receita"?t.value:-t.value),0);
-  // donut
-  const cats=byCat(mt,"despesa"); let off=25, segs="", leg="";
+  const dlt=(v,pv,upGood)=>{if(!pv)return "";const d=(v-pv)/pv*100;if(Math.abs(d)<1)return `<span class="delta" style="color:var(--mut)">= ${pName}</span>`;
+    const good=(d>0)===upGood;return `<span class="delta ${good?"pos":"neg"}" title="Comparado a ${pWhen}">${d>0?"▲":"▼"} ${Math.abs(d).toFixed(0)}%</span>`};
+  const ds=saldo-(prec-pdes), cmp=pm.length?`<div class="cmp">${brl(Math.abs(ds))} ${ds>=0?"a mais":"a menos"} que em ${pWhen}</div>`:"";
+  const chev=ic("chev").replace('class="ic"','class="ic chev"');
+  // destaques
+  const ins=[];
+  const cats=byCat(mt,"despesa");
+  const ups=cats.map(([n,v])=>{const a=avgCat(n);return {n,v,a,d:a?(v-a)/a*100:0}}).filter(x=>x.a>0&&x.d>=20&&x.v-x.a>=50).sort((a,b)=>(b.v-b.a)-(a.v-a.a));
+  if(ups[0]){const ci=cinfo("despesa",ups[0].n);ins.push(`<button class="ins" data-act="gocat" data-v="${esc(ups[0].n)}"><span class="em">${ci.emoji}</span><b>${esc(ups[0].n)} está ${ups[0].d.toFixed(0)}% acima da média<small>${brl(ups[0].v)} neste mês · média de 3 meses ${brl(ups[0].a)}</small></b>${chev}</button>`)}
+  const big=[...mt].filter(t=>t.type==="despesa").sort((a,b)=>b.value-a.value)[0];
+  if(big){const ci=cinfo("despesa",big.cat);ins.push(`<button class="ins" data-act="edit" data-id="${big.id}"><span class="em">${ci.emoji}</span><b>Maior gasto: ${esc(big.desc||big.cat)}<small>${esc(big.cat)} · ${brl(big.value)}${des?` · ${(big.value/des*100).toFixed(0)}% das despesas`:""}</small></b>${chev}</button>`)}
+  const wb=S.cats.despesa.filter(c=>c.budget>0).map(c=>{const s=spentIn(k,c.name);return {c,s,p:s/c.budget*100}});
+  const over=wb.filter(x=>x.p>100);
+  if(over.length)ins.push(`<button class="ins" data-act="nav" data-v="orc"><span class="em">🚨</span><b>${over.length} categoria${over.length>1?"s":""} acima do limite<small>${over.slice(0,3).map(x=>esc(x.c.name)).join(", ")}</small></b>${chev}</button>`);
+  else if(rec>0&&poup>=20)ins.push(`<div class="ins"><span class="em">🐷</span><b>Você guardou ${poup.toFixed(0)}% do que recebeu<small>${brl(saldo)} de ${brl(rec)} em ${monthLabel().toLowerCase()}</small></b></div>`);
+  const insCard=ins.length?`<div class="card" style="--i:5"><h3>Destaques</h3>${ins.join("")}</div>`:"";
+  // contas fixas a vencer
+  const due=isCur?mt.filter(t=>t.rec&&t.type==="despesa"&&t.date>=todayStr()).sort((a,b)=>a.date.localeCompare(b.date)):[];
+  const dueCard=due.length?`<div class="card" style="--i:6"><h3>A vencer este mês <span class="lnk">${brl(due.reduce((a,t)=>a+t.value,0))}</span></h3>
+    ${due.slice(0,5).map(t=>`<button class="ins" data-act="edit" data-id="${t.id}"><span class="dd"><b>${+t.date.slice(8)}</b><small>${t.date===todayStr()?"hoje":"dia"}</small></span><b>${esc(t.desc||t.cat)}<small>${esc(t.cat)} · ${esc(t.method||"")}</small></b><span class="val neg">${brl(t.value)}</span></button>`).join("")}</div>`:"";
+  // orçamento resumido
+  const tot=wb.reduce((a,x)=>a+x.c.budget,0), gB=wb.reduce((a,x)=>a+x.s,0);
+  const orcCard=`<div class="card" style="--i:7"><h3>Orçamento <a href="#" class="lnk" data-act="nav" data-v="orc">ver tudo</a></h3>${tot?`
+    <div class="osum"><span><b class="${tot-gB<0?"neg":""}">${brl(Math.abs(tot-gB))}</b> <small>${tot-gB>=0?"disponível":"acima"}</small></span><small>de ${brl(tot)}</small></div>
+    <div class="prog">${wb.sort((a,b)=>b.p-a.p).slice(0,3).map(({c,s,p})=>`<div class="pi"><div class="row"><span>${c.emoji} ${esc(c.name)}</span><span>${brl(s)} / ${brl(c.budget)}</span></div><div class="track"><i data-w="${Math.min(p,100)}" style="background:${p>100?"var(--red)":p>=80?"var(--amber)":"var(--green)"}"></i></div></div>`).join("")}</div>`
+    :`<p class="hint" style="margin:0">Defina limites na aba <b>Orçamento</b> para acompanhar aqui.</p>`}</div>`;
+  // donut (legenda abre os lançamentos da categoria)
+  let off=25, segs="", leg="";
   cats.forEach(([n,v])=>{
     const ci=cinfo("despesa",n), p=des?v/des*100:0, d=Math.max(p-(cats.length>1?.8:0),0);
     segs+=`<circle class="seg" cx="21" cy="21" r="15.9155" stroke="${ci.color}" stroke-dasharray="0 100" data-d="${d} ${100-d}" stroke-dashoffset="${off}"><title>${esc(n)}: ${brl(v)}</title></circle>`;
     off-=p;
-    leg+=`<div><i class="dot" style="background:${ci.color}"></i><span>${esc(n)}</span><b>${brl(v)}</b><em>${p.toFixed(0)}%</em></div>`;
+    leg+=`<div data-act="gocat" data-v="${esc(n)}"><i class="dot" style="background:${ci.color}"></i><span>${esc(n)}</span><b>${brl(v)}</b><em>${p.toFixed(0)}%</em></div>`;
   });
   const donut=cats.length?`<div class="donutwrap"><div class="donut"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9155" stroke="var(--card2)"/>${segs}</svg><div class="mid"><small>Despesas</small><b>${brl(des)}</b></div></div><div class="legend">${leg}</div></div>`
     :`<div class="empty" style="padding:30px 0"><div class="big" style="font-size:34px">🎉</div><p style="margin:0">Sem despesas neste mês.</p></div>`;
-  // barras 6 meses
-  const ms=[];for(let i=5;i>=0;i--){const d=new Date(cur.y,cur.m-i,1),kk=`${d.getFullYear()}-${pad(d.getMonth()+1)}`,l=txOf(kk);ms.push({lb:cap(d.toLocaleDateString("pt-BR",{month:"short"}).replace(".","")),r:sum(l,"receita"),d:sum(l,"despesa")})}
+  // barras 6 meses (toque num mês para abrir)
+  const ms=[];for(let i=5;i>=0;i--){const d=new Date(cur.y,cur.m-i,1),kk=`${d.getFullYear()}-${pad(d.getMonth()+1)}`,l=txOf(kk);ms.push({k:kk,lb:cap(d.toLocaleDateString("pt-BR",{month:"short"}).replace(".","")),r:sum(l,"receita"),d:sum(l,"despesa")})}
   const mx=Math.max(1,...ms.flatMap(x=>[x.r,x.d])), H=170, W=600, gw=W/ms.length, bw=Math.min(26,gw/3);
   let bars=`<line class="axis" x1="0" x2="${W}" y1="${H}" y2="${H}"/>`;
   [.5,1].forEach(f=>bars+=`<line class="axis" x1="0" x2="${W}" y1="${H-H*f*.92}" y2="${H-H*f*.92}" stroke-dasharray="4 6"/>`);
   ms.forEach((x,i)=>{
-    const cx=gw*i+gw/2, hr=Math.max(x.r/mx*H*.92,x.r?3:0), hd=Math.max(x.d/mx*H*.92,x.d?3:0);
-    bars+=`<rect class="bar" style="--i:${i}" x="${cx-bw-3}" y="${H-hr}" width="${bw}" height="${hr}" rx="6" fill="var(--green)"><title>${x.lb} – Receitas: ${brl(x.r)}</title></rect>
-    <rect class="bar" style="--i:${i+.5}" x="${cx+3}" y="${H-hd}" width="${bw}" height="${hd}" rx="6" fill="var(--red)"><title>${x.lb} – Despesas: ${brl(x.d)}</title></rect>
-    <text class="xl" x="${cx}" y="${H+22}">${x.lb}</text>`;
+    const cx=gw*i+gw/2, hr=Math.max(x.r/mx*H*.92,x.r?3:0), hd=Math.max(x.d/mx*H*.92,x.d?3:0), dim=x.k!==k?" dim":"";
+    bars+=`<g data-act="gomonth" data-v="${x.k}"><rect class="bhit" x="${gw*i}" y="0" width="${gw}" height="${H+30}"/>
+    <rect class="bar${dim}" style="--i:${i}" x="${cx-bw-3}" y="${H-hr}" width="${bw}" height="${hr}" rx="6" fill="var(--green)"><title>${x.lb} – Receitas: ${brl(x.r)}</title></rect>
+    <rect class="bar${dim}" style="--i:${i+.5}" x="${cx+3}" y="${H-hd}" width="${bw}" height="${hd}" rx="6" fill="var(--red)"><title>${x.lb} – Despesas: ${brl(x.d)}</title></rect>
+    <text class="xl${dim?"":" on"}" x="${cx}" y="${H+22}">${x.lb}</text></g>`;
   });
-  // orçamento
-  const bl=S.cats.despesa.filter(c=>c.budget>0).map(c=>{const s=mt.filter(t=>t.type==="despesa"&&t.cat===c.name).reduce((a,t)=>a+t.value,0);return {c,s,p:s/c.budget*100}}).sort((a,b)=>b.p-a.p).slice(0,5);
-  const prog=bl.length?`<div class="prog">${bl.map(({c,s,p})=>`<div class="pi"><div class="row"><span>${c.emoji} ${esc(c.name)}</span><span>${brl(s)} / ${brl(c.budget)}</span></div><div class="track"><i data-w="${Math.min(p,100)}" style="background:${p>100?"var(--red)":p>=80?"var(--amber)":"var(--green)"}"></i></div></div>`).join("")}</div>`
-    :`<p class="hint">Defina limites por categoria na aba <b>Orçamento</b> para acompanhar aqui.</p>`;
-  const recent=[...mt].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  const recent=[...mt].sort((a,b)=>b.date.localeCompare(a.date)||(b.u||0)-(a.u||0)).slice(0,5);
+  const recCard=`<div class="card" style="--i:10"><h3>Últimos lançamentos <a href="#" class="lnk" data-act="nav" data-v="tx">ver todos</a></h3>
+      <div class="list">${recent.length?recent.map((t,i)=>txRow(t,i,false)).join(""):'<p class="hint">Nada neste mês ainda.</p>'}</div></div>`;
+  const top=[insCard,dueCard||orcCard].filter(Boolean), bottom=[recCard,dueCard?orcCard:""].filter(Boolean);
+  const grid=(cls,arr)=>arr.length?`<div class="grid ${arr.length>1?cls:""} rise" style="margin-top:16px">${arr.join("")}</div>`:"";
   return `<div class="view">
   <div class="grid g4 rise">
-    <div class="card hero" style="--i:0"><div class="k">Saldo do mês</div><div class="big" data-count="${saldo}">${brl(0)}</div>
+    <div class="card hero" style="--i:0"><div class="k">Saldo do mês</div><div class="big" data-count="${saldo}">${brl(0)}</div>${cmp}
       <div class="chips"><span class="chip up">▲ ${brl(rec)}</span><span class="chip dn">▼ ${brl(des)}</span></div>${mprog()}</div>
-    <div class="card kpi" style="--i:1"><div class="k"><i class="dot" style="background:var(--green)"></i>Receitas</div><div class="v pos" data-count="${rec}">${brl(0)}</div></div>
-    <div class="card kpi" style="--i:2"><div class="k"><i class="dot" style="background:var(--red)"></i>Despesas</div><div class="v neg" data-count="${des}">${brl(0)}</div></div>
+    <div class="card kpi" style="--i:1"><div class="k"><i class="dot" style="background:var(--green)"></i>Receitas${dlt(rec,prec,true)}</div><div class="v pos" data-count="${rec}">${brl(0)}</div></div>
+    <div class="card kpi" style="--i:2"><div class="k"><i class="dot" style="background:var(--red)"></i>Despesas${dlt(des,pdes,false)}</div><div class="v neg" data-count="${des}">${brl(0)}</div></div>
     <div class="card kpi" style="--i:3"><div class="k"><i class="dot" style="background:var(--mut)"></i>Taxa de poupança</div><div class="v" data-count="${poup}" data-kind="pct">0%</div></div>
     <div class="card kpi" style="--i:4"><div class="k"><i class="dot" style="background:var(--amber)"></i>Saldo acumulado</div><div class="v ${acc<0?"neg":""}" data-count="${acc}">${brl(0)}</div></div>
   </div>
-  <div class="grid g2 rise" style="margin-top:18px">
-    <div class="card" style="--i:5"><h3>Despesas por categoria</h3>${donut}</div>
-    <div class="card bars" style="--i:6"><h3>Últimos 6 meses <span class="lg"><span><i style="background:var(--green)"></i>Receitas</span><span><i style="background:var(--red)"></i>Despesas</span></span></h3>
+  ${grid("g2",top)}
+  <div class="grid g2 rise" style="margin-top:16px">
+    <div class="card" style="--i:8"><h3>Despesas por categoria</h3>${donut}</div>
+    <div class="card bars" style="--i:9"><h3>Últimos 6 meses <span class="lg"><span><i style="background:var(--green)"></i>Receitas</span><span><i style="background:var(--red)"></i>Despesas</span></span></h3>
       <svg viewBox="0 0 ${W} ${H+30}">${bars}</svg></div>
   </div>
-  <div class="grid g3 rise" style="margin-top:18px">
-    <div class="card" style="--i:7"><h3>Últimos lançamentos <a href="#" data-act="nav" data-v="tx" style="color:var(--acc2);font-weight:700;text-decoration:none">ver todos</a></h3>
-      <div class="list">${recent.length?recent.map((t,i)=>txRow(t,i,false)).join(""):'<p class="hint">Nada neste mês ainda.</p>'}</div></div>
-    <div class="card" style="--i:8"><h3>Orçamento do mês</h3>${prog}</div>
-  </div></div>`;
+  ${grid("g3",bottom)}
+  </div>`;
 }
 function txRow(t,i,acts=true){
   const ci=cinfo(t.type==="receita"?"receita":"despesa",t.cat), pos=t.type==="receita";
@@ -595,7 +645,8 @@ function renderTxList(){
 }
 const round10=v=>Math.ceil(v/10)*10;
 function spentIn(k,cat){return txOf(k).filter(t=>t.type==="despesa"&&t.cat===cat).reduce((a,t)=>a+t.value,0)}
-function avgCat(cat,n=3){let t=0;for(let i=1;i<=n;i++){const d=new Date(cur.y,cur.m-i,1);t+=spentIn(`${d.getFullYear()}-${pad(d.getMonth()+1)}`,cat)}return t/n}
+// média só dos meses que têm algum lançamento (meses antes de começar a usar o app não contam)
+function avgCat(cat,n=3){let t=0,c=0;for(let i=1;i<=n;i++){const d=new Date(cur.y,cur.m-i,1),k=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;if(txOf(k).length){t+=spentIn(k,cat);c++}}return c?t/c:0}
 function viewOrc(){
   const k=mkey(), tk=todayStr().slice(0,7), isCur=k===tk, last=new Date(cur.y,cur.m+1,0).getDate();
   const day=isCur?now.getDate():(k<tk?last:0), pace=day/last;
@@ -840,6 +891,8 @@ document.addEventListener("click",e=>{
     case"sync":if(!(SY.url&&SY.key)){view="cfg";sub="sync";render()}else sync(true);break;
     case"syncoff":if(confirm("Desconectar o Google Drive deste aparelho? Seus dados locais continuam aqui e os do Drive não são apagados.")){SY={};saveSY();setSy("off");render();toast("Desconectado")}break;
     case"seed":seed();break;
+    case"gocat":view="tx";sub=null;filt={type:"all",cat:a.dataset.v,q:""};render();scrollTo({top:0});break;
+    case"gomonth":{const [y,m]=a.dataset.v.split("-").map(Number);cur={y,m:m-1};render();break}
     case"fcat":filt.cat=filt.cat===a.dataset.v?"":a.dataset.v;renderTxList();break;
     case"fqclear":filt.q="";$("#fq").value="";renderTxList();break;
     case"fclear":filt={type:"all",cat:"",q:""};render();break;
