@@ -41,7 +41,7 @@ svg{display:block}
 
 /* ---------- estrutura (mobile primeiro) ---------- */
 .app{min-height:100vh}
-main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom));max-width:1180px;margin:0 auto}
+main{padding:calc(10px + env(safe-area-inset-top)) 16px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom));max-width:1180px;margin:0 auto}
 .side{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom);
   background:var(--card);border-top:1px solid var(--line)}
 .logo,.sp,.side .tbtn{display:none}
@@ -57,13 +57,13 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(var(--nav-h) + 40px
   background:var(--acc);color:var(--onacc);box-shadow:0 8px 20px -6px var(--acc);transition:transform var(--fast) var(--ease)}
 .fab:active{transform:translateX(-50%) scale(.9)}
 
-.top{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px 10px;margin-bottom:18px}
-.top h1{font-size:26px;font-weight:750;letter-spacing:-.8px}
+.top{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;margin-bottom:12px}
+.top h1{font-size:24px;font-weight:750;letter-spacing:-.8px}
 .mnav{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
-.mnav button{width:44px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--mut);transition:background var(--fast)}
+.mnav button{width:44px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--mut);transition:background var(--fast)}
 .mnav button:active{background:var(--card2)}
 .mnav .lbl{flex:1;text-align:center;font-weight:700;font-size:15px;cursor:pointer}
-.mtheme{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--mut);background:var(--card);border:1px solid var(--line)}
+.mtheme{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--mut);background:var(--card);border:1px solid var(--line)}
 .top .btn.newbtn{display:none}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;font-weight:700;font-size:15px;color:var(--onacc);background:var(--acc);transition:transform var(--fast) var(--ease),filter var(--fast)}
@@ -75,7 +75,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(var(--nav-h) + 40px
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
 .card h3{font-size:13px;color:var(--mut);font-weight:700;letter-spacing:.3px;text-transform:uppercase;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .card h3 a{text-transform:none;letter-spacing:0;color:var(--acc)!important}
-.grid{display:grid;gap:12px}
+.grid{display:grid;gap:10px}
 .g4{grid-template-columns:1fr 1fr}
 .g2,.g3{grid-template-columns:1fr}
 .view{animation:viewIn var(--mid) var(--ease) both}
@@ -84,34 +84,34 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px calc(var(--nav-h) + 40px
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 
 /* destaque único: saldo em cartão invertido (Von Restorff) */
-.hero{grid-column:1/-1;background:var(--ink);color:var(--onink);border:0;padding:22px}
+.hero{grid-column:1/-1;background:var(--ink);color:var(--onink);border:0;padding:16px 18px}
 .hero .k{font-size:13px;font-weight:600;opacity:.7}
-.hero .big{font-size:40px;font-weight:780;letter-spacing:-1.6px;margin:4px 0 14px;line-height:1.05}
+.hero .big{font-size:36px;font-weight:780;letter-spacing:-1.4px;margin:2px 0 10px;line-height:1.05}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{padding:6px 11px;border-radius:99px;background:color-mix(in srgb,var(--onink) 12%,transparent);font-size:13px;font-weight:650}
+.chip{padding:5px 10px;border-radius:99px;background:color-mix(in srgb,var(--onink) 12%,transparent);font-size:13px;font-weight:650}
 .chip.up::first-letter{color:var(--green)}.chip.dn::first-letter{color:var(--red)}
-.mprog{margin-top:16px;display:flex;align-items:center;gap:10px;font-size:12px;opacity:.75}
+.mprog{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:12px;opacity:.75}
 .mprog span{flex:1;height:4px;border-radius:9px;background:color-mix(in srgb,var(--onink) 15%,transparent);overflow:hidden}
 .mprog span i{display:block;height:100%;background:var(--acc);border-radius:9px}
-.kpi{padding:14px 16px}
+.kpi{padding:11px 14px}
 .kpi .k{color:var(--mut);font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:7px}
-.kpi .v{font-size:19px;font-weight:750;letter-spacing:-.5px;margin-top:6px}
+.kpi .v{font-size:18px;font-weight:750;letter-spacing:-.5px;margin-top:3px}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 .pos{color:var(--green)}.neg{color:var(--red)}
 
-.donutwrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:center}
-.donut{position:relative;width:170px;height:170px;flex:none}
+.donutwrap{display:flex;align-items:center;gap:16px}
+.donut{position:relative;width:124px;height:124px;flex:none}
 .donut svg{transform:rotate(-90deg);width:100%;height:100%}
 .donut circle{fill:none;stroke-width:4.6}
 .donut .seg{transition:stroke-dasharray .8s var(--ease)}
 .donut .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.donut .mid small{color:var(--mut);font-size:12px;font-weight:600}
-.donut .mid b{font-size:18px;letter-spacing:-.5px}
-.legend{flex:1;min-width:200px;display:flex;flex-direction:column;gap:10px}
-.legend div{display:flex;align-items:center;gap:10px;font-size:14px}
-.legend span:nth-child(2){flex:1}
-.legend b{font-size:13.5px}
-.legend em{color:var(--mut);font-style:normal;font-size:12px;width:36px;text-align:right}
+.donut .mid small{color:var(--mut);font-size:11px;font-weight:600}
+.donut .mid b{font-size:14px;letter-spacing:-.4px}
+.legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.legend div{display:flex;align-items:center;gap:8px;font-size:13.5px;min-width:0}
+.legend span:nth-child(2){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend b{font-size:13px;white-space:nowrap}
+.legend em{display:none;color:var(--mut);font-style:normal;font-size:12px;width:36px;text-align:right}
 
 .bars svg{width:100%;height:auto;overflow:visible}
 .bar{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);transition:transform .6s var(--ease);transition-delay:calc(var(--i)*50ms)}
@@ -337,7 +337,8 @@ button.srow:active,button.srow:hover{background:var(--card2)}
 .txcard .empty .btn{margin-top:4px}
 @media(min-width:861px){.txtools{position:static;margin:0 0 12px;padding:0;flex-direction:row;flex-wrap:wrap;align-items:center}.txtools .srch{flex:1;min-width:240px}.txtools .seg2{width:300px}.fchips{width:100%;margin:0;padding:0;flex-wrap:wrap}}
 /* Dashboard */
-.hero .cmp{font-size:13px;opacity:.75;margin:-8px 0 12px}
+.dcat{padding:14px 16px}.dcat h3{margin-bottom:10px}
+.hero .cmp{font-size:13px;opacity:.75;margin:-6px 0 10px}
 .kpi .k{flex-wrap:wrap}
 .delta{font-size:11.5px;font-weight:700;margin-left:auto;white-space:nowrap}
 .card h3 .lnk{color:var(--acc);font-weight:700;text-decoration:none;text-transform:none;letter-spacing:0;font-size:13px}
@@ -350,7 +351,7 @@ button.srow:active,button.srow:hover{background:var(--card2)}
 .ins .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dd{width:38px;height:38px;border-radius:11px;background:var(--card2);display:grid;place-content:center;text-align:center;flex:none;line-height:1}
 .dd b{font-size:15px}.dd small{font-size:9.5px;font-weight:700;color:var(--mut);text-transform:uppercase}
-.legend div[data-act]{cursor:pointer;min-height:30px}
+.legend div{min-height:24px}.legend div[data-act]{cursor:pointer}
 .bar.dim{opacity:.35}
 .bhit{fill:transparent;cursor:pointer}
 .xl.on{fill:var(--txt);font-weight:800}
@@ -397,6 +398,8 @@ button.srow:active,button.srow:hover{background:var(--card2)}
   .mnav{min-width:250px}
   .top .btn.newbtn{display:inline-flex}
   .g4{grid-template-columns:repeat(4,1fr)}
+  .donut{width:170px;height:170px}.donut .mid small{font-size:12px}.donut .mid b{font-size:18px}
+  .donutwrap{gap:24px}.legend{gap:6px}.legend em{display:block}.kpi{padding:14px 16px}.kpi .v{font-size:20px;margin-top:6px}
   .hero{grid-column:span 2;grid-row:span 2;display:flex;flex-direction:column;justify-content:center}
   .hero .big{font-size:48px}
   .g2{grid-template-columns:1.1fr 1fr}.g3{grid-template-columns:1.4fr 1fr}
@@ -575,12 +578,15 @@ function viewDash(){
     :`<p class="hint" style="margin:0">Defina limites na aba <b>Orçamento</b> para acompanhar aqui.</p>`}</div>`;
   // donut (legenda abre os lançamentos da categoria)
   let off=25, segs="", leg="";
-  cats.forEach(([n,v])=>{
+  const nLeg=cats.length>5?4:5;
+  cats.forEach(([n,v],ix)=>{
     const ci=cinfo("despesa",n), p=des?v/des*100:0, d=Math.max(p-(cats.length>1?.8:0),0);
     segs+=`<circle class="seg" cx="21" cy="21" r="15.9155" stroke="${ci.color}" stroke-dasharray="0 100" data-d="${d} ${100-d}" stroke-dashoffset="${off}"><title>${esc(n)}: ${brl(v)}</title></circle>`;
     off-=p;
-    leg+=`<div data-act="gocat" data-v="${esc(n)}"><i class="dot" style="background:${ci.color}"></i><span>${esc(n)}</span><b>${brl(v)}</b><em>${p.toFixed(0)}%</em></div>`;
+    if(ix<nLeg)leg+=`<div data-act="gocat" data-v="${esc(n)}"><i class="dot" style="background:${ci.color}"></i><span>${esc(n)}</span><b>${brl(v)}</b><em>${p.toFixed(0)}%</em></div>`;
   });
+  if(cats.length>nLeg){const rest=cats.slice(nLeg),rv=rest.reduce((a,[,v])=>a+v,0);
+    leg+=`<div data-act="nav" data-v="tx"><i class="dot" style="background:var(--mut)"></i><span>Outras (${rest.length})</span><b>${brl(rv)}</b><em>${des?(rv/des*100).toFixed(0):0}%</em></div>`}
   const donut=cats.length?`<div class="donutwrap"><div class="donut"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9155" stroke="var(--card2)"/>${segs}</svg><div class="mid"><small>Despesas</small><b>${brl(des)}</b></div></div><div class="legend">${leg}</div></div>`
     :`<div class="empty" style="padding:30px 0"><div class="big" style="font-size:34px">🎉</div><p style="margin:0">Sem despesas neste mês.</p></div>`;
   // barras 6 meses (toque num mês para abrir)
@@ -608,10 +614,10 @@ function viewDash(){
     <div class="card kpi" style="--i:3"><div class="k"><i class="dot" style="background:var(--mut)"></i>Taxa de poupança</div><div class="v" data-count="${poup}" data-kind="pct">0%</div></div>
     <div class="card kpi" style="--i:4"><div class="k"><i class="dot" style="background:var(--amber)"></i>Saldo acumulado</div><div class="v ${acc<0?"neg":""}" data-count="${acc}">${brl(0)}</div></div>
   </div>
-  ${dueCard?`<div class="grid rise" style="margin-top:16px">${dueCard}</div>`:""}
-  <div class="grid ${insCard?"g2":""} rise" style="margin-top:16px">
-    <div class="card" style="--i:5"><h3>Despesas por categoria</h3>${donut}</div>${insCard}
+  <div class="grid ${insCard?"g2":""} rise" style="margin-top:10px">
+    <div class="card dcat" style="--i:5"><h3>Despesas por categoria</h3>${donut}</div>${insCard}
   </div>
+  ${dueCard?`<div class="grid rise" style="margin-top:16px">${dueCard}</div>`:""}
   <div class="grid g2 rise" style="margin-top:16px">${orcCard}
     <div class="card bars" style="--i:9"><h3>Últimos 6 meses <span class="lg"><span><i style="background:var(--green)"></i>Receitas</span><span><i style="background:var(--red)"></i>Despesas</span></span></h3>
       <svg viewBox="0 0 ${W} ${H+30}">${bars}</svg></div>
