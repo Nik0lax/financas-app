@@ -280,7 +280,7 @@ const ic=n=>`<svg class="ic" viewBox="0 0 24 24">${ICONS[n]}</svg>`;
 const KEY="meu-controle-financeiro.v1";
 const DEF_CATS={
   despesa:[["Moradia","🏠","#7c5cff"],["Alimentação","🍽️","#ff9f43"],["Transporte","🚗","#38bdf8"],["Saúde","💊","#ff6b8b"],["Educação","📚","#a78bfa"],["Lazer","🎮","#2ee6a6"],["Assinaturas","📺","#f472b6"],["Contas","💡","#ffc857"],["Cartão de crédito","💳","#64748b"],["Vestuário","👕","#22d3ee"],["Investimentos","📈","#34d399"],["Outros","🏷️","#8e95b3"]],
-  receita:[["Salário","💼","#2ee6a6"],["Freelance","🧑‍💻","#38bdf8"],["Rendimentos","🏦","#a78bfa"],["Outras receitas","🎁","#ffc857"]]
+  receita:[["Salário","💼","#2ee6a6"],["Freelance","💻","#38bdf8"],["Rendimentos","🏦","#a78bfa"],["Outras receitas","🎁","#ffc857"]]
 };
 function defaults(){
   const mk=a=>a.map(([name,emoji,color])=>({name,emoji,color,budget:0}));
@@ -323,7 +323,7 @@ function playAnims(){
 
 /* ============ views ============ */
 function emptyBox(){
-  return `<div class="card empty"><div class="big">🪙</div><p>Nenhum lançamento ainda. Comece registrando uma receita ou despesa.</p>
+  return `<div class="card empty"><div class="big">💰</div><p>Nenhum lançamento ainda. Comece registrando uma receita ou despesa.</p>
   <button class="btn" data-act="new">${ic("plus")} Novo lançamento</button><button class="btn ghost" data-act="seed">Carregar exemplo</button></div>`;
 }
 function viewDash(){
