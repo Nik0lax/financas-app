@@ -473,7 +473,7 @@ function syncCard(){
   <p class="hint">Seus dados ficam no arquivo <b>financas-data.json</b> do <b>seu</b> Google Drive, gravado por um pequeno script seu. Conecte o mesmo script no iPhone e no PC e os dois ficam iguais.</p>
   <div class="fld"><label>URL do script (termina em /exec)</label><input id="sy_url" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(SY.url||"")}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
   <div class="fld"><label>Senha (a mesma do script)</label><input id="sy_key" type="password" placeholder="${on?"(senha salva — deixe vazio para manter)":"sua senha"}" autocomplete="off"></div>
-  <div class="row2"><button class="btn" data-act="synccon">${on?"Salvar e sincronizar":"Conectar"}</button>${on?'<button class="btn ghost" data-act="sync">Sincronizar agora</button><button class="btn ghost" data-act="syncoff">Desconectar</button>':""}</div>
+  ${on?'<div class="row2"><button class="btn ghost" data-act="sync">Sincronizar agora</button><button class="btn ghost" data-act="syncoff">Desconectar</button></div>':'<p class="hint" style="margin:0">Cole a URL e a senha: a conexão é feita sozinha.</p>'}
   <p class="hint" id="sy_status" style="margin:14px 0 0"></p>
   <details style="margin-top:14px"><summary>Como configurar (uma vez)</summary><ol class="hint">
    <li>Acesse <b>script.google.com</b> → Novo projeto. Apague o código e cole o conteúdo do arquivo <b>Code.gs</b>.</li>
@@ -620,10 +620,6 @@ document.addEventListener("click",e=>{
     case"mdel":{const id=editing?.id;closeModal();if(id)delTx(id);break}
     case"ftype":filt.type=a.dataset.v;$$("#ftype button").forEach(b=>b.classList.toggle("on",b===a));renderTxList();break;
     case"sync":if(!(SY.url&&SY.key)){view="cfg";render()}else sync(true);break;
-    case"synccon":{const u=$("#sy_url").value.trim(),k=$("#sy_key").value||SY.key;
-      if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u))return shake($("#sy_url"));
-      if(!k)return shake($("#sy_key"));
-      SY={url:u,key:k};saveSY();sync(true);break}
     case"syncoff":if(confirm("Desconectar o Google Drive deste aparelho? Seus dados locais continuam aqui e os do Drive não são apagados.")){SY={};saveSY();setSy("off");render();toast("Desconectado")}break;
     case"seed":seed();break;
     case"clear":if(confirm("Apagar TODOS os lançamentos e restaurar as categorias padrão? Esta ação não pode ser desfeita.")){const del={...S.del};S.tx.forEach(t=>del[t.id]=Date.now());const th=S.theme;S=defaults();S.theme=th;S.del=del;S.catsU=Date.now();save();render();toast("Dados apagados")}break;
@@ -641,8 +637,17 @@ document.addEventListener("click",e=>{
       if(confirm(used?`"${n}" tem ${used} lançamento(s). Eles continuarão existindo, mas sem a cor/ícone da categoria. Remover mesmo assim?`:`Remover a categoria "${n}"?`)){S.cats[t]=S.cats[t].filter(c=>c.name!==n);S.catsU=Date.now();save();render()}break}
   }
 });
+let syConT=null;
+function autoConnect(){
+  const u=$("#sy_url")?.value.trim(),k=$("#sy_key")?.value||SY.key;
+  if(!u||!k||!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u))return;
+  if(u===SY.url&&k===SY.key)return;
+  const novo=!(SY.url&&SY.key);SY={url:u,key:k};saveSY();
+  sync(true).then(()=>{if(novo&&SY.url&&!SY.err&&view==="cfg")render()});
+}
 document.addEventListener("input",e=>{
   if(e.target.id==="fq"){filt.q=e.target.value;renderTxList()}
+  if(e.target.id==="sy_url"||e.target.id==="sy_key"){clearTimeout(syConT);syConT=setTimeout(autoConnect,900)}
 });
 document.addEventListener("change",e=>{
   if(e.target.id==="fcat"){filt.cat=e.target.value;renderTxList()}
@@ -699,7 +704,8 @@ async function sync(manual){
 function scheduleSync(ms=1500){if(!(SY.url&&SY.key))return;clearTimeout(syTimer);syTimer=setTimeout(()=>sync(),ms)}
 function initSync(){
   const on=SY.url&&SY.key;setSy(on?"idle":"off");
-  if(on){sync();setInterval(()=>{if(!document.hidden)sync()},60000)}
+  if(on)sync();
+  setInterval(()=>{if(!document.hidden)sync()},60000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
   addEventListener("online",()=>sync());addEventListener("offline",()=>{if(SY.url)setSy("offline")});
   if("serviceWorker"in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
