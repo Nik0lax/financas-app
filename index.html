@@ -219,9 +219,6 @@ select option{background:var(--card);color:var(--txt)}
 @keyframes pulse{50%{opacity:.3}}
 details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--acc);min-height:32px}
 details ol{margin:10px 0 0 20px;display:flex;flex-direction:column;gap:6px}
-.todo{display:flex;align-items:center;gap:12px;border-style:dashed;box-shadow:none;background:transparent;margin-top:12px;cursor:pointer}
-.todo b{display:block;font-size:14.5px}.todo small{color:var(--mut);font-size:13px}
-.todo .ring{width:34px;height:34px;flex:none}
 
 @media(max-width:380px){.sypill span{display:none}.hero .big{font-size:34px}}
 
@@ -373,13 +370,6 @@ function mprog(){
   const d=now.getDate(),last=new Date(cur.y,cur.m+1,0).getDate();
   return `<div class="mprog">Dia ${d} de ${last}<span><i style="width:${d/last*100}%"></i></span>faltam ${last-d}</div>`;
 }
-function todoCard(){
-  const steps=[["Registrar um lançamento",S.tx.length>0,"tx"],["Definir um orçamento",S.cats.despesa.some(c=>c.budget>0),"orc"],["Sincronizar com o Drive",!!(SY.url&&SY.key),"cfg"]];
-  const done=steps.filter(x=>x[1]).length; if(done===steps.length)return "";
-  const nx=steps.find(x=>!x[1]), c=2*Math.PI*15, f=done/steps.length;
-  return `<div class="card todo" data-act="nav" data-v="${nx[2]}"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--card2)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c*f} ${c}" transform="rotate(-90 18 18)"/></svg>
-  <div><b>Próximo passo: ${nx[0]}</b><small>${done} de ${steps.length} concluídos</small></div></div>`;
-}
 function viewDash(){
   if(!S.tx.length) return emptyBox();
   const k=mkey(), mt=txOf(k), rec=sum(mt,"receita"), des=sum(mt,"despesa"), saldo=rec-des;
@@ -419,7 +409,7 @@ function viewDash(){
     <div class="card kpi" style="--i:2"><div class="k"><i class="dot" style="background:var(--red)"></i>Despesas</div><div class="v neg" data-count="${des}">${brl(0)}</div></div>
     <div class="card kpi" style="--i:3"><div class="k"><i class="dot" style="background:var(--mut)"></i>Taxa de poupança</div><div class="v" data-count="${poup}" data-kind="pct">0%</div></div>
     <div class="card kpi" style="--i:4"><div class="k"><i class="dot" style="background:var(--amber)"></i>Saldo acumulado</div><div class="v ${acc<0?"neg":""}" data-count="${acc}">${brl(0)}</div></div>
-  </div>${todoCard()}
+  </div>
   <div class="grid g2 rise" style="margin-top:18px">
     <div class="card" style="--i:5"><h3>Despesas por categoria</h3>${donut}</div>
     <div class="card bars" style="--i:6"><h3>Últimos 6 meses <span class="lg"><span><i style="background:var(--green)"></i>Receitas</span><span><i style="background:var(--red)"></i>Despesas</span></span></h3>
