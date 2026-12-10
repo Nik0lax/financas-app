@@ -20,6 +20,13 @@ sincronizar entre aparelhos usando um script seu no Google Drive.
 
 No PC (Chrome/Edge), use o ícone de instalar na barra de endereço.
 
+## Recursos no iPhone
+
+- **Gestos:** deslize um lançamento para a esquerda para excluir, deslize a tela para os lados para trocar de mês e arraste o formulário para baixo para fechar.
+- **Contas fixas:** marque "Conta fixa" ao criar um lançamento para ele se repetir todo mês. Encerre em Ajustes → Contas fixas.
+- **Face ID:** em Ajustes → iPhone. Pede a biometria ao abrir o app e depois de 1 minuto fora dele. É uma trava de tela: os dados continuam no aparelho como antes.
+- **Avisos:** em Ajustes → iPhone (iOS 16.4 ou mais novo, com o app na Tela de Início). Avisa quando uma categoria passa de 80% ou 100% do orçamento e quando uma conta fixa vence hoje ou amanhã. Os avisos aparecem quando o app é aberto ou usado; não há envio com o app fechado.
+
 ## Sincronizar entre aparelhos (Google Apps Script)
 
 O app grava os dados no arquivo `financas-data.json` do **seu** Google Drive, por meio

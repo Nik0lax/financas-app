@@ -6,6 +6,8 @@
 <title>Meu Controle Financeiro</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#141412">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>try{var t=JSON.parse(localStorage.getItem("meu-controle-financeiro.v1")||"{}").theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;document.querySelector("meta[name=theme-color]").content=t==="light"?"#f3f0e8":"#141412"}catch(e){}</script>
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro">
@@ -164,7 +166,7 @@ select option{background:var(--card);color:var(--txt)}
 .budin input{background:none;border:0;width:100%;outline:none;font-weight:700;text-align:right;font-size:16px}
 .sumbar{margin-bottom:12px}
 
-.catrow{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}
+.catrow{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 0;border-bottom:1px solid var(--line)}
 .catrow:last-of-type{border:0}
 .catrow .em{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
 .catrow b{flex:1;font-size:15px;font-weight:600}
@@ -220,6 +222,37 @@ select option{background:var(--card);color:var(--txt)}
 details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--acc);min-height:32px}
 details ol{margin:10px 0 0 20px;display:flex;flex-direction:column;gap:6px}
 
+/* abertura, bloqueio, confirmação */
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;transition:opacity .35s var(--ease)}
+#splash.out{opacity:0;pointer-events:none}
+#splash i,#lock i{font-style:normal;width:76px;height:76px;border-radius:22px;background:var(--ink);display:grid;place-items:center;font-size:38px}
+#splash i{animation:splashIn .5s var(--ease) both}
+@keyframes splashIn{from{transform:scale(.8);opacity:0}}
+#lock{position:fixed;inset:0;z-index:95;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px}
+#lock[hidden]{display:none}
+#lock>div{display:flex;flex-direction:column;align-items:center}
+#lock p{margin:18px 0 22px;font-weight:700;font-size:17px}
+#okfx{position:fixed;inset:0;z-index:90;display:grid;place-items:center;pointer-events:none;opacity:0}
+#okfx svg{width:92px;height:92px;padding:14px;border-radius:28px;background:var(--ink);fill:none;stroke-linecap:round;stroke-linejoin:round}
+#okfx circle{stroke:var(--green);stroke-width:3;stroke-dasharray:151;stroke-dashoffset:151}
+#okfx path{stroke:var(--onink);stroke-width:4;stroke-dasharray:34;stroke-dashoffset:34}
+#okfx.go{animation:okfx .9s var(--ease) both}
+#okfx.go svg{animation:okpop .9s var(--ease) both}
+#okfx.go circle{animation:draw .45s .05s var(--ease) forwards}
+#okfx.go path{animation:draw .3s .35s var(--ease) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes okfx{0%,75%{opacity:1}100%{opacity:0}}
+@keyframes okpop{0%{transform:scale(.6)}35%{transform:scale(1.06)}55%,100%{transform:scale(1)}}
+/* gestos */
+.tx{position:relative;touch-action:pan-y}
+.tx.swiping{transition:none;animation:none}
+.tx.gone{transform:translateX(-110%)!important;opacity:0;transition:transform .22s var(--ease),opacity .22s}
+.modal.drag{transition:none}
+.chkrow{display:flex;align-items:center;gap:10px;min-height:44px;margin:-4px 0 10px;font-size:14.5px;font-weight:600}
+.chkrow input{width:22px;height:22px;accent-color:var(--acc)}
+.tag{font-size:11px;font-weight:700;color:var(--mut);background:var(--card2);padding:1px 6px;border-radius:6px;margin-left:6px}
+.catrow small{display:block;color:var(--mut);font-weight:500;font-size:12.5px;margin-top:2px}
+.catrow .btn{min-height:44px;padding:0 14px;font-size:14px}
 @media(max-width:380px){.sypill span{display:none}.hero .big{font-size:34px}}
 
 /* ---------- tablet / PC ---------- */
@@ -288,6 +321,9 @@ details ol{margin:10px 0 0 20px;display:flex;flex-direction:column;gap:6px}
 <button class="fab" data-act="new" aria-label="Novo lançamento" id="fab"></button>
 <div class="ov" id="ov"><div class="modal" id="modal"></div></div>
 <div class="toasts" id="toasts"></div>
+<div id="okfx" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg></div>
+<div id="lock" hidden><div><i>💰</i><p>Meu Financeiro está bloqueado</p><button class="btn" data-act="unlock">Desbloquear com Face ID</button></div></div>
+<div id="splash"><i>💰</i></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 
 <script>
@@ -323,10 +359,10 @@ const DEF_CATS={
 };
 function defaults(){
   const mk=a=>a.map(([name,emoji,color])=>({name,emoji,color,budget:0}));
-  return {tx:[],cats:{despesa:mk(DEF_CATS.despesa),receita:mk(DEF_CATS.receita)},theme:null};
+  return {tx:[],rec:[],cats:{despesa:mk(DEF_CATS.despesa),receita:mk(DEF_CATS.receita)},theme:null};
 }
 let S=(()=>{try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.tx&&r.cats)return r}catch(e){}return defaults()})();
-S.del=S.del||{};S.catsU=S.catsU||0;
+S.del=S.del||{};S.catsU=S.catsU||0;S.rec=S.rec||[];
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Não foi possível salvar no navegador")}}
 function save(){persist();scheduleSync()}
 
@@ -336,6 +372,17 @@ let view="dash", filt={type:"all",cat:"",q:""};
 const mkey=(c=cur)=>`${c.y}-${pad(c.m+1)}`;
 const monthLabel=()=>cap(new Date(cur.y,cur.m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"}));
 
+/* ============ contas fixas ============ */
+// Cada regra gera um lançamento por mês, com id fixo "<regra>-<AAAA-MM>": os aparelhos geram o mesmo id, sem duplicar.
+function genRec(){
+  let n=0;const endK=todayStr().slice(0,7), have=new Set(S.tx.map(t=>t.id));
+  (S.rec||[]).forEach(r=>{let k=r.start,g=0;
+    while(k<=endK&&g++<240){const id=r.id+"-"+k;
+      if(!have.has(id)&&S.del[id]===undefined){const [y,m]=k.split("-").map(Number),last=new Date(y,m,0).getDate();
+        S.tx.push({id,u:Date.now(),rec:r.id,date:`${k}-${pad(Math.min(r.day,last))}`,type:r.type,cat:r.cat,desc:r.desc,method:r.method,value:r.value});have.add(id);n++}
+      k=addMonths(k+"-01",1).slice(0,7)}});
+  return n;
+}
 /* ============ dados derivados ============ */
 const cinfo=(type,name)=>S.cats[type].find(c=>c.name===name)||{name,emoji:"🏷️",color:"#8e95b3",budget:0};
 const txOf=k=>S.tx.filter(t=>t.date.startsWith(k));
@@ -424,7 +471,7 @@ function viewDash(){
 function txRow(t,i,acts=true){
   const ci=cinfo(t.type==="receita"?"receita":"despesa",t.cat), pos=t.type==="receita";
   return `<div class="tx" style="--i:${i}" data-act="edit" data-id="${t.id}"><div class="em" style="background:${ci.color}26">${ci.emoji}</div>
-  <div class="m"><b>${esc(t.desc||t.cat)}</b><small>${esc(t.cat)} · ${esc(t.method||"")}</small></div>
+  <div class="m"><b>${esc(t.desc||t.cat)}</b><small>${esc(t.cat)} · ${esc(t.method||"")}${t.rec?'<span class="tag">fixa</span>':""}</small></div>
   <div class="val ${pos?"pos":"neg"}">${pos?"+":"−"} ${brl(t.value)}</div>
   ${acts?`<div class="acts"><button class="ib" data-act="edit" data-id="${t.id}" aria-label="Editar">${ic("edit")}</button><button class="ib del" data-act="del" data-id="${t.id}" aria-label="Excluir">${ic("trash")}</button></div>`:""}</div>`;
 }
@@ -482,12 +529,24 @@ function syncCard(){
    <li>Autorize o acesso ao Drive (se aparecer “app não verificado”: Avançado → Acessar). É o seu próprio script.</li>
    <li>Copie a URL gerada, cole aqui com a senha e conecte. No outro aparelho, repita só este último passo.</li></ol></details></div>`;
 }
+function recCard(){
+  const l=S.rec||[];
+  return `<div class="card rise" style="margin-top:18px"><h3>Contas fixas</h3>${l.length?l.map(r=>{const ci=cinfo(r.type,r.cat);
+    return `<div class="catrow"><div class="em" style="background:${ci.color}26">${ci.emoji}</div><b>${esc(r.desc||r.cat)}<small>Todo dia ${r.day} · ${r.type==="receita"?"+":"−"} ${brl(r.value)}</small></b><button class="ib del" data-act="delrec" data-id="${r.id}" aria-label="Encerrar conta fixa">${ic("trash")}</button></div>`}).join("")
+    :'<p class="hint" style="margin:0">Marque “Conta fixa” ao criar um lançamento para ele se repetir todo mês.</p>'}</div>`;
+}
+function iosCard(){
+  const nt=NT.on&&"Notification"in window&&Notification.permission==="granted";
+  return `<div class="card rise" style="margin-top:18px"><h3>iPhone</h3>
+  <div class="catrow"><b>Bloquear com Face ID<small>Pede o Face ID (ou o código do aparelho) ao abrir o app.</small></b><button class="btn ${LK.id?"ghost":""}" data-act="lock">${LK.id?"Desativar":"Ativar"}</button></div>
+  <div class="catrow"><b>Avisos<small>Orçamento perto do limite e contas fixas vencendo.</small></b><button class="btn ${nt?"ghost":""}" data-act="notif">${nt?"Desativar":"Ativar"}</button></div></div>`;
+}
 function viewCfg(){
   return `<div class="view"><div class="grid g2 rise">
     <div class="card" style="--i:0"><h3>Categorias de despesa</h3>${catList("despesa")}</div>
     <div class="card" style="--i:1"><h3>Categorias de receita</h3>${catList("receita")}</div>
   </div>
-  ${syncCard()}
+  ${recCard()}${iosCard()}${syncCard()}
   <div class="card rise" style="margin-top:18px"><h3>Seus dados</h3>
     <p class="hint">Tudo fica salvo <b>apenas neste navegador</b>, no seu computador. Faça backups com frequência: se limpar os dados do navegador, as informações somem.</p>
     <div class="row2"><button class="btn" data-act="exjson">⬇ Backup (JSON)</button><button class="btn ghost" data-act="imjson">⬆ Restaurar backup</button><button class="btn ghost" data-act="excsv">Exportar CSV (Excel)</button><button class="btn ghost" data-act="seed">Carregar exemplo</button><button class="btn danger" data-act="clear">Apagar tudo</button></div>
@@ -514,6 +573,7 @@ function buildChrome(){
 function applyTheme(){
   const t=S.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");
   document.documentElement.dataset.theme=t;
+  $("meta[name=theme-color]").content=t==="light"?"#f3f0e8":"#141412";
   $("#themeIc").innerHTML=ic(t==="dark"?"sun":"moon"); $("#themeIc2").innerHTML=ic(t==="dark"?"sun":"moon");
 }
 
@@ -538,6 +598,7 @@ function drawModal(){
   <div class="fld"><label>Data</label><input id="f_date" type="date" value="${t.date}"></div>
   <div class="fld"><div class="r"><div><label>Forma de pagamento</label><select id="f_met">${METHODS.map(m=>`<option ${t.method===m?"selected":""}>${m}</option>`).join("")}</select></div>
   ${editing?"<div></div>":`<div><label>Repetir (meses)</label><input id="f_rep" type="number" min="1" max="60" value="1"></div>`}</div></div>
+  ${editing?"":`<label class="chkrow"><input type="checkbox" id="f_fix"> Conta fixa (repete todo mês)</label>`}
   <div class="macts">${editing?`<button class="btn danger" data-act="mdel" aria-label="Excluir lançamento">${ic("trash")}</button>`:""}<button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="save">${editing?"Salvar":"Adicionar"}</button></div>`;
 }
 function closeModal(){$("#ov").classList.remove("show")}
@@ -550,10 +611,11 @@ function saveTx(){
   if(editing){Object.assign(editing,base,{date,u:Date.now()})}
   else{
     const n=Math.max(1,Math.min(60,parseInt($("#f_rep")?.value)||1));
-    for(let i=0;i<n;i++) S.tx.push({id:uid(),u:Date.now(),...base,date:addMonths(date,i),desc:n>1?`${base.desc||cat} (${i+1}/${n})`:base.desc});
+    if($("#f_fix")?.checked){S.rec.push({id:uid(),u:Date.now(),day:+date.slice(8,10),start:date.slice(0,7),...base});genRec()}
+    else for(let i=0;i<n;i++) S.tx.push({id:uid(),u:Date.now(),...base,date:addMonths(date,i),desc:n>1?`${base.desc||cat} (${i+1}/${n})`:base.desc});
     const [y,m]=date.split("-").map(Number); cur={y,m:m-1};
   }
-  save(); closeModal(); render(); toast(editing?"Lançamento atualizado ✓":"Lançamento adicionado ✓");
+  save(); closeModal(); render(); okFx(); if(mtype==="despesa")checkBudget(cat,date); toast(editing?"Lançamento atualizado ✓":"Lançamento adicionado ✓");
 }
 function delTx(id){
   const i=S.tx.findIndex(t=>t.id===id); if(i<0)return;
@@ -598,7 +660,9 @@ function seed(){
 }
 
 /* ============ eventos ============ */
+let suppressClick=false;
 document.addEventListener("click",e=>{
+  if(suppressClick){suppressClick=false;if(e.target.closest(".tx"))return}
   if(e.target===$("#ov")) return closeModal();
   const a=e.target.closest("[data-act]"); if(!a) return;
   const act=a.dataset.act; if(a.tagName==="A") e.preventDefault();
@@ -612,8 +676,8 @@ document.addEventListener("click",e=>{
     case"edit":openModal(a.dataset.id);break;
     case"del":delTx(a.dataset.id);break;
     case"close":closeModal();break;
-    case"mtype":{mtype=a.dataset.v;const v=$("#f_val").value,d=$("#f_desc").value,dt=$("#f_date").value,m=$("#f_met").value,r=$("#f_rep")?.value;
-      drawModal();$("#f_val").value=v;$("#f_desc").value=d;$("#f_date").value=dt;$("#f_met").value=m;if(r&&$("#f_rep"))$("#f_rep").value=r;}
+    case"mtype":{mtype=a.dataset.v;const v=$("#f_val").value,d=$("#f_desc").value,dt=$("#f_date").value,m=$("#f_met").value,r=$("#f_rep")?.value,fx=$("#f_fix")?.checked;
+      drawModal();$("#f_val").value=v;$("#f_desc").value=d;$("#f_date").value=dt;$("#f_met").value=m;if(r&&$("#f_rep"))$("#f_rep").value=r;if(fx&&$("#f_fix"))$("#f_fix").checked=true;}
       break;
     case"save":saveTx();break;
     case"pickcat":$("#f_cat").value=a.dataset.v;$$(".catpick button").forEach(b=>b.classList.toggle("on",b===a));break;
@@ -622,7 +686,11 @@ document.addEventListener("click",e=>{
     case"sync":if(!(SY.url&&SY.key)){view="cfg";render()}else sync(true);break;
     case"syncoff":if(confirm("Desconectar o Google Drive deste aparelho? Seus dados locais continuam aqui e os do Drive não são apagados.")){SY={};saveSY();setSy("off");render();toast("Desconectado")}break;
     case"seed":seed();break;
-    case"clear":if(confirm("Apagar TODOS os lançamentos e restaurar as categorias padrão? Esta ação não pode ser desfeita.")){const del={...S.del};S.tx.forEach(t=>del[t.id]=Date.now());const th=S.theme;S=defaults();S.theme=th;S.del=del;S.catsU=Date.now();save();render();toast("Dados apagados")}break;
+    case"delrec":if(confirm("Encerrar esta conta fixa? Os lançamentos já criados continuam.")){S.rec=S.rec.filter(r=>r.id!==a.dataset.id);S.del[a.dataset.id]=Date.now();save();render();toast("Conta fixa encerrada")}break;
+    case"lock":if(LK.id){if(confirm("Desativar o bloqueio com Face ID?")){LK={};saveLK();render();toast("Bloqueio desativado")}}else lockOn();break;
+    case"unlock":unlock();break;
+    case"notif":if(NT.on&&"Notification"in window&&Notification.permission==="granted"){NT.on=false;saveNT();render();toast("Avisos desativados")}else notifOn();break;
+    case"clear":if(confirm("Apagar TODOS os lançamentos e restaurar as categorias padrão? Esta ação não pode ser desfeita.")){const del={...S.del};S.tx.forEach(t=>del[t.id]=Date.now());S.rec.forEach(r=>del[r.id]=Date.now());const th=S.theme;S=defaults();S.theme=th;S.del=del;S.catsU=Date.now();save();render();toast("Dados apagados")}break;
     case"exjson":{const name=`financas-backup-${todayStr()}.json`,txt=JSON.stringify(S,null,1),f=new File([txt],name,{type:"application/json"});
       if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:"Backup financeiro"}).catch(()=>{});
       else{download(name,txt,"application/json");toast("Backup baixado")}break}
@@ -653,12 +721,101 @@ document.addEventListener("change",e=>{
   if(e.target.id==="fcat"){filt.cat=e.target.value;renderTxList()}
   if(e.target.matches(".budin input")){const c=S.cats.despesa.find(x=>x.name===e.target.dataset.cat);if(c){c.budget=Math.max(0,parseFloat(e.target.value)||0);S.catsU=Date.now();save();render()}}
   if(e.target.id==="file"){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.tx)||!d.cats?.despesa||!d.cats?.receita)throw 0;
-    if(confirm(`Restaurar backup com ${d.tx.length} lançamentos? Os dados atuais serão substituídos.`)){const th=S.theme,old=S.tx,ids=new Set(d.tx.map(t=>t.id));S=d;S.theme=th;S.del=S.del||{};old.forEach(t=>{if(!ids.has(t.id))S.del[t.id]=Date.now()});S.tx.forEach(t=>{t.u=t.u||Date.now()});S.catsU=Date.now();save();applyTheme();render();toast("Backup restaurado ✓")}}catch(_){toast("Arquivo de backup inválido")}};r.readAsText(f);e.target.value=""}
+    if(confirm(`Restaurar backup com ${d.tx.length} lançamentos? Os dados atuais serão substituídos.`)){const th=S.theme,old=S.tx,ids=new Set(d.tx.map(t=>t.id));S=d;S.theme=th;S.del=S.del||{};S.rec=S.rec||[];old.forEach(t=>{if(!ids.has(t.id))S.del[t.id]=Date.now()});S.tx.forEach(t=>{t.u=t.u||Date.now()});S.catsU=Date.now();save();applyTheme();render();toast("Backup restaurado ✓")}}catch(_){toast("Arquivo de backup inválido")}};r.readAsText(f);e.target.value=""}
 });
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape")closeModal();
   if(e.key==="Enter"&&$("#ov").classList.contains("show")&&e.target.tagName==="INPUT")saveTx();
 });
+
+/* ============ gestos (celular) ============ */
+// Deslizar lançamento para a esquerda: excluir. Deslizar a tela para os lados: trocar de mês. Arrastar a folha para baixo: fechar.
+let sw=null;
+document.addEventListener("touchstart",e=>{
+  if(e.touches.length!==1){sw=null;return}
+  const t=e.touches[0],m=e.target.closest("#modal");
+  sw={x:t.clientX,y:t.clientY,dx:0,dy:0,dir:null,row:m?null:e.target.closest(".tx[data-id]"),sheet:m&&m.scrollTop<=0?m:null,inModal:!!m};
+},{passive:true});
+document.addEventListener("touchmove",e=>{
+  if(!sw)return;const t=e.touches[0];sw.dx=t.clientX-sw.x;sw.dy=t.clientY-sw.y;
+  if(!sw.dir){if(Math.abs(sw.dx)<10&&Math.abs(sw.dy)<10)return;sw.dir=Math.abs(sw.dx)>Math.abs(sw.dy)?"h":"v"}
+  if(sw.sheet){if(sw.dir==="v"&&sw.dy>0){sw.sheet.classList.add("drag");sw.sheet.style.transform=`translateY(${sw.dy}px)`}return}
+  if(sw.dir==="h"&&sw.row&&view==="tx"&&sw.dx<0){sw.row.classList.add("swiping");sw.row.style.transform=`translateX(${Math.max(sw.dx,-170)}px)`;
+    sw.row.style.background=`color-mix(in srgb,var(--red) ${Math.min(-sw.dx/2,55)}%,transparent)`}
+},{passive:true});
+document.addEventListener("touchend",()=>{
+  if(!sw)return;const s=sw;sw=null;
+  if(s.sheet){s.sheet.classList.remove("drag");s.sheet.style.transform="";if(s.dir==="v"&&s.dy>110)closeModal();return}
+  if(s.inModal)return;
+  if(s.row&&s.row.classList.contains("swiping")){s.row.classList.remove("swiping");suppressClick=true;setTimeout(()=>suppressClick=false,400);
+    if(s.dx<-110){s.row.classList.add("gone");setTimeout(()=>delTx(s.row.dataset.id),220)}else{s.row.style.transform="";s.row.style.background=""}return}
+  if(s.dir==="h"&&Math.abs(s.dx)>70&&view!=="cfg"&&!$("#ov").classList.contains("show")){
+    const d=new Date(cur.y,cur.m+(s.dx<0?1:-1),1);cur={y:d.getFullYear(),m:d.getMonth()};render()}
+});
+
+/* ============ bloqueio com Face ID (WebAuthn) ============ */
+// Trava local de conveniência: só pede a biometria do aparelho para mostrar a tela. Nada sai do aparelho.
+const LOCK_KEY="mcf.lock.v1";
+let LK=(()=>{try{return JSON.parse(localStorage.getItem(LOCK_KEY))||{}}catch(e){return {}}})();
+const saveLK=()=>{try{localStorage.setItem(LOCK_KEY,JSON.stringify(LK))}catch(e){}};
+const rndBytes=()=>crypto.getRandomValues(new Uint8Array(32));
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+async function lockOn(){
+  const ok=window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(()=>false);
+  if(!ok){toast("Este aparelho não oferece Face ID para o app");return}
+  try{
+    const c=await navigator.credentials.create({publicKey:{challenge:rndBytes(),rp:{name:"Meu Financeiro"},user:{id:rndBytes(),name:"financeiro",displayName:"Meu Financeiro"},
+      pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"discouraged"},timeout:60000}});
+    LK={id:b64u(c.rawId)};saveLK();render();toast("Bloqueio com Face ID ativado ✓");
+  }catch(e){toast("O Face ID não foi ativado")}
+}
+async function unlock(){
+  if(!LK.id){$("#lock").hidden=true;return}
+  try{await navigator.credentials.get({publicKey:{challenge:rndBytes(),allowCredentials:[{type:"public-key",id:unb64u(LK.id)}],userVerification:"required",timeout:60000}});$("#lock").hidden=true}catch(e){}
+}
+let hiddenAt=0;
+function initLock(){
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden){hiddenAt=Date.now();return}
+    if(LK.id&&Date.now()-hiddenAt>60000){$("#lock").hidden=false;unlock()}
+    checkDue();
+  });
+  if(LK.id){$("#lock").hidden=false;unlock()}
+}
+
+/* ============ avisos ============ */
+const NOTIF_KEY="mcf.notif.v1";
+let NT=(()=>{try{return JSON.parse(localStorage.getItem(NOTIF_KEY))||{}}catch(e){return {}}})();NT.sent=NT.sent||{};
+const saveNT=()=>{try{localStorage.setItem(NOTIF_KEY,JSON.stringify(NT))}catch(e){}};
+const canNotify=()=>NT.on&&"Notification"in window&&Notification.permission==="granted";
+async function notifOn(){
+  if(!("Notification"in window)){toast("No iPhone, os avisos funcionam com o app na Tela de Início (iOS 16.4 ou mais novo)");return}
+  const p=await Notification.requestPermission();
+  if(p!=="granted"){toast("Permissão de avisos negada");return}
+  NT.on=true;saveNT();render();notify("Avisos ativados","Você será avisado sobre orçamento e contas fixas.","on");
+}
+async function notify(title,body,tag){
+  if(!canNotify()){toast(title);return}
+  try{const r=await navigator.serviceWorker?.getRegistration();if(r){await r.showNotification(title,{body,tag,icon:"icon-192.png"});return}}catch(e){}
+  try{new Notification(title,{body,tag,icon:"icon-192.png"})}catch(e){toast(title)}
+}
+function once(key,fn){if(NT.sent[key])return;NT.sent[key]=Date.now();saveNT();fn()}
+function checkBudget(cat,date){
+  const k=date.slice(0,7),c=S.cats.despesa.find(x=>x.name===cat);if(!c||!c.budget)return;
+  const s=S.tx.filter(t=>t.type==="despesa"&&t.cat===cat&&t.date.startsWith(k)).reduce((a,t)=>a+t.value,0),p=s/c.budget*100;
+  if(p>=100)once(`b100-${k}-${cat}`,()=>notify(`${c.emoji} ${cat}: orçamento estourado`,`${brl(s)} de ${brl(c.budget)} no mês`,"b-"+cat));
+  else if(p>=80)once(`b80-${k}-${cat}`,()=>notify(`${c.emoji} ${cat}: ${p.toFixed(0)}% do orçamento`,`Restam ${brl(c.budget-s)} este mês`,"b-"+cat));
+}
+function checkDue(){
+  if(!canNotify())return;
+  const t=todayStr(),d=new Date();d.setDate(d.getDate()+1);const tm=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  S.tx.filter(x=>x.rec&&x.type==="despesa"&&(x.date===t||x.date===tm)).forEach(x=>once("due-"+x.id,()=>notify(`${x.date===t?"Vence hoje":"Vence amanhã"}: ${x.desc||x.cat}`,brl(x.value),"due-"+x.id)));
+}
+
+/* ============ animação de confirmação e abertura ============ */
+function okFx(){const o=$("#okfx");o.classList.remove("go");void o.offsetWidth;o.classList.add("go")}
+function hideSplash(){const s=$("#splash");if(!s)return;setTimeout(()=>{s.classList.add("out");setTimeout(()=>s.remove(),400)},250)}
 
 /* ============ sincronização via Google Drive (Apps Script) ============ */
 const SYNC_KEY="mcf.sync.v1";
@@ -671,12 +828,14 @@ function updateSyStatus(){const el=$("#sy_status");if(!el)return;const on=SY.url
   el.innerHTML=on?(SY.last?"Última sincronização: "+new Date(SY.last).toLocaleString("pt-BR"):"Ainda não sincronizado.")+(SY.err?` <b class="neg">${esc(SY.err)}</b>`:""):"Não conectado — os dados ficam só neste aparelho."}
 const b64e=s=>{let bin="";new TextEncoder().encode(s).forEach(c=>bin+=String.fromCharCode(c));return btoa(bin)};
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
-const payload=()=>({v:1,tx:S.tx,del:S.del,cats:S.cats,catsU:S.catsU||0});
-const sig=p=>JSON.stringify([[...p.tx].map(t=>[t.id,t.u||0,t.type,t.cat,t.desc,t.method,t.value,t.date]).sort((a,b)=>a[0]<b[0]?-1:1),Object.entries(p.del||{}).sort(),p.catsU||0]);
+const payload=()=>({v:1,tx:S.tx,rec:S.rec,del:S.del,cats:S.cats,catsU:S.catsU||0});
+const sig=p=>JSON.stringify([[...p.tx].map(t=>[t.id,t.u||0,t.type,t.cat,t.desc,t.method,t.value,t.date]).sort((a,b)=>a[0]<b[0]?-1:1),Object.entries(p.del||{}).sort(),p.catsU||0,(p.rec||[]).map(r=>[r.id,r.u||0]).sort()]);
 function mergeRemote(r){
   const del={...(r.del||{})};Object.entries(S.del||{}).forEach(([id,ts])=>{if(!(del[id]>=ts))del[id]=ts});
   const map=new Map();[...(r.tx||[]),...S.tx].forEach(t=>{const o=map.get(t.id);if(!o||(t.u||0)>(o.u||0))map.set(t.id,t)});
   S.tx=[...map.values()].filter(t=>!(del[t.id]!==undefined&&del[t.id]>=(t.u||0)));
+  const rm=new Map();[...(r.rec||[]),...(S.rec||[])].forEach(x=>{const o=rm.get(x.id);if(!o||(x.u||0)>(o.u||0))rm.set(x.id,x)});
+  S.rec=[...rm.values()].filter(x=>!(del[x.id]!==undefined&&del[x.id]>=(x.u||0)));
   S.del=del;
   if((r.catsU||0)>(S.catsU||0)&&r.cats?.despesa&&r.cats?.receita){S.cats=r.cats;S.catsU=r.catsU}
 }
@@ -690,7 +849,7 @@ async function sync(manual){
     if(!res.ok)throw new Error("Erro "+res.status);
     let j;try{j=await res.json()}catch(e){throw new Error("Resposta inválida. Confira se a URL termina em /exec e se o acesso está como “Qualquer pessoa”.")}
     if(!j.ok)throw new Error(j.error==="auth"?"Senha incorreta.":"Erro no script: "+(j.error||"desconhecido"));
-    mergeRemote(j.data);
+    mergeRemote(j.data);if(genRec())syAgain=true;
     const changed=before!==sig(payload());
     SY.last=Date.now();SY.err="";saveSY();persist();setSy("ok");
     if(changed&&view!=="cfg"&&!$("#ov").classList.contains("show")&&!/INPUT|SELECT/.test(document.activeElement?.tagName||""))render();
@@ -710,7 +869,8 @@ function initSync(){
   addEventListener("online",()=>sync());addEventListener("offline",()=>{if(SY.url)setSy("offline")});
   if("serviceWorker"in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
-buildChrome(); applyTheme(); render(); initSync();
+if(genRec())persist();
+buildChrome(); applyTheme(); render(); initSync(); initLock(); checkDue(); hideSplash();
 </script>
 </body>
 </html>

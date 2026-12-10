@@ -12,7 +12,7 @@ const ARQUIVO = "financas-data.json";
 function arquivo_() {
   const it = DriveApp.getFilesByName(ARQUIVO);
   if (it.hasNext()) return it.next();
-  return DriveApp.createFile(ARQUIVO, JSON.stringify({ v: 1, tx: [], del: {}, cats: null, catsU: 0 }), MimeType.PLAIN_TEXT);
+  return DriveApp.createFile(ARQUIVO, JSON.stringify({ v: 1, tx: [], rec: [], del: {}, cats: null, catsU: 0 }), MimeType.PLAIN_TEXT);
 }
 function ler_() {
   try { return JSON.parse(arquivo_().getBlob().getDataAsString() || "{}"); } catch (e) { return {}; }
@@ -31,8 +31,15 @@ function mesclar_(a, b) {
   });
   const tx = Object.keys(mapa).map(function (k) { return mapa[k]; })
     .filter(function (t) { return !(del[t.id] !== undefined && del[t.id] >= (t.u || 0)); });
+  const mr = {};
+  (a.rec || []).concat(b.rec || []).forEach(function (r) {
+    const o = mr[r.id];
+    if (!o || (r.u || 0) > (o.u || 0)) mr[r.id] = r;
+  });
+  const rec = Object.keys(mr).map(function (k) { return mr[k]; })
+    .filter(function (r) { return !(del[r.id] !== undefined && del[r.id] >= (r.u || 0)); });
   const usaB = (b.catsU || 0) > (a.catsU || 0);
-  return { v: 1, tx: tx, del: del, cats: usaB ? b.cats : (a.cats || b.cats || null), catsU: Math.max(a.catsU || 0, b.catsU || 0) };
+  return { v: 1, tx: tx, rec: rec, del: del, cats: usaB ? b.cats : (a.cats || b.cats || null), catsU: Math.max(a.catsU || 0, b.catsU || 0) };
 }
 function doGet(e) {
   if (!e || !e.parameter || e.parameter.key !== SENHA) return resp_({ ok: false, error: "auth" });
