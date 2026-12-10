@@ -280,6 +280,30 @@ button.srow:active,button.srow:hover{background:var(--card2)}
 .back .ic{width:20px;height:20px}
 .subv .card{margin-top:0!important}
 .subv .hint:first-child{margin-top:0}
+/* Orçamento */
+.orcw{max-width:760px}
+.ohero .sub{font-size:13.5px;opacity:.75;margin:-8px 0 12px}
+.obar{position:relative;height:8px;border-radius:9px;background:color-mix(in srgb,var(--onink) 15%,transparent);margin-bottom:14px}
+.obar i{display:block;height:100%;border-radius:9px;width:0;transition:width .8s var(--ease)}
+.obar .tick,.brow .tick{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:2px;background:currentColor;opacity:.45}
+.blist{padding:4px 18px}
+.brow{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;width:100%;text-align:left;padding:14px 0;position:relative}
+.brow+.brow{border-top:1px solid var(--line)}
+.brow:active{opacity:.7}
+.brow .em{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;grid-row:1/3}
+.brow b{font-weight:650;font-size:15px;min-width:0}
+.brow b small{display:block;color:var(--mut);font-weight:500;font-size:12.5px;margin-top:1px}
+.brow .bst{font-size:13px;font-weight:700;white-space:nowrap;text-align:right}
+.brow .track{grid-column:2/4;position:relative;overflow:visible;height:6px;color:var(--txt)}
+.brow.nob{grid-template-columns:auto 1fr auto auto;padding:10px 0}
+.brow.nob .em{grid-row:auto;width:36px;height:36px;font-size:17px}
+.brow.nob .chev{color:var(--mut);width:18px;height:18px}
+.bst.ok{color:var(--green)}.bst.warn{color:var(--amber)}.bst.over{color:var(--red)}.bst.mut{color:var(--mut);font-weight:600}
+.qchips{display:flex;gap:8px;flex-wrap:wrap;margin:-2px 0 16px}
+.qchip{min-height:44px;padding:0 14px;border-radius:12px;background:var(--card2);font-weight:650;font-size:14px;transition:background var(--fast)}
+.qchip small{display:block;font-size:11px;color:var(--mut);font-weight:600}
+.qchip:active{background:var(--line)}
+.bginfo{display:flex;justify-content:space-between;color:var(--mut);font-size:13.5px;margin:-4px 2px 14px}
 @media(max-width:380px){.sypill span{display:none}.hero .big{font-size:34px}}
 
 /* ---------- tablet / PC ---------- */
@@ -430,7 +454,7 @@ function playAnims(){
   setTimeout(()=>{
     $$(".bar").forEach(b=>b.classList.add("in"));
     $$(".seg").forEach(s=>{s.style.strokeDasharray=s.dataset.d});
-    $$(".track i").forEach(i=>{i.style.width=i.dataset.w+"%"});
+    $$(".track i,.obar i").forEach(i=>{i.style.width=i.dataset.w+"%"});
   },60);
 }
 
@@ -522,20 +546,58 @@ function renderTxList(){
   html+=`<div class="day" style="border-top:1px solid var(--line);margin-top:10px;display:flex;justify-content:space-between"><span>${l.length} lançamento(s)</span><span><b class="pos">+${brl(r)}</b> &nbsp; <b class="neg">−${brl(d)}</b></span></div>`;
   el.innerHTML=html;
 }
+const round10=v=>Math.ceil(v/10)*10;
+function spentIn(k,cat){return txOf(k).filter(t=>t.type==="despesa"&&t.cat===cat).reduce((a,t)=>a+t.value,0)}
+function avgCat(cat,n=3){let t=0;for(let i=1;i<=n;i++){const d=new Date(cur.y,cur.m-i,1);t+=spentIn(`${d.getFullYear()}-${pad(d.getMonth()+1)}`,cat)}return t/n}
 function viewOrc(){
-  const mt=txOf(mkey()), tot=S.cats.despesa.reduce((a,c)=>a+(c.budget||0),0), gasto=sum(mt,"despesa");
-  const pt=tot?gasto/tot*100:0;
-  const cards=S.cats.despesa.map((c,i)=>{
-    const s=mt.filter(t=>t.type==="despesa"&&t.cat===c.name).reduce((a,t)=>a+t.value,0), p=c.budget?s/c.budget*100:0;
-    const col=!c.budget?"var(--mut)":p>100?"var(--red)":p>=80?"var(--amber)":"var(--green)";
-    return `<div class="card cc" style="--i:${i}"><div class="head"><div class="em" style="background:${c.color}26">${c.emoji}</div><b>${esc(c.name)}</b>
-      <label class="budin"><span>R$</span><input type="number" min="0" step="10" inputmode="decimal" value="${c.budget||""}" placeholder="0" data-cat="${esc(c.name)}" aria-label="Orçamento de ${esc(c.name)}"></label></div>
-      <div class="track"><i data-w="${Math.min(p,100)}" style="background:${col}"></i></div>
-      <div class="nums"><span>Gasto: <b style="color:var(--txt)">${brl(s)}</b></span><span>${c.budget?(p>100?`<b class="neg">Estourou ${brl(s-c.budget)}</b>`:`Resta ${brl(c.budget-s)}`):"Sem limite"}</span></div></div>`}).join("");
-  return `<div class="view"><div class="card sumbar"><h3>Resumo do mês</h3>
-    <div class="pi"><div class="row"><span>${brl(gasto)} gastos de ${brl(tot)} orçados</span><span>${tot?pt.toFixed(0)+"%":"—"}</span></div>
-    <div class="track" style="height:12px"><i data-w="${Math.min(pt,100)}" style="background:${pt>100?"var(--red)":pt>=80?"var(--amber)":"linear-gradient(90deg,var(--acc),var(--acc2))"}"></i></div></div></div>
-    <div class="cats rise">${cards}</div></div>`;
+  const k=mkey(), tk=todayStr().slice(0,7), isCur=k===tk, last=new Date(cur.y,cur.m+1,0).getDate();
+  const day=isCur?now.getDate():(k<tk?last:0), pace=day/last;
+  const rows=S.cats.despesa.map(c=>{const s=spentIn(k,c.name);return {c,s,p:c.budget?s/c.budget*100:0}});
+  const withB=rows.filter(r=>r.c.budget>0).sort((a,b)=>b.p-a.p), noB=rows.filter(r=>!r.c.budget).sort((a,b)=>b.s-a.s);
+  const tot=withB.reduce((a,r)=>a+r.c.budget,0), gB=withB.reduce((a,r)=>a+r.s,0), livre=tot-gB, pt=tot?gB/tot*100:0;
+  const over=withB.filter(r=>r.p>100).length, fast=withB.filter(r=>r.p<100&&isCur&&r.p/100>pace+.1).length;
+  const st=r=>r.p>100?`<span class="bst over">Estourou ${brl(r.s-r.c.budget)}</span>`
+    :r.p>=100?`<span class="bst warn">No limite</span>`
+    :(isCur&&r.p/100>pace+.1)?`<span class="bst warn">Resta ${brl(r.c.budget-r.s)}</span>`
+    :`<span class="bst ok">Resta ${brl(r.c.budget-r.s)}</span>`;
+  const col=r=>r.p>100?"var(--red)":(isCur&&r.p/100>pace+.1)?"var(--amber)":"var(--green)";
+  const tick=day&&isCur?`<i class="tick" style="left:${pace*100}%"></i>`:"";
+  let chips=[];
+  if(isCur&&livre>0)chips.push(`${brl(livre/(last-day+1))} por dia até o fim do mês`);
+  if(over)chips.push(`${over} estourada${over>1?"s":""}`);
+  if(fast)chips.push(`${fast} acima do ritmo`);
+  if(tot&&!over&&!fast&&isCur)chips.push("Tudo no ritmo");
+  const hero=tot?`<div class="card hero ohero" style="--i:0"><div class="k">${livre>=0?"Disponível no mês":"Acima do orçado"}</div>
+    <div class="big" data-count="${Math.abs(livre)}">${brl(0)}</div><div class="sub">${brl(gB)} gastos de ${brl(tot)} orçados</div>
+    <div class="obar"><i data-w="${Math.min(pt,100)}" style="background:${pt>100?"var(--red)":"var(--acc)"}"></i>${tick}</div>
+    <div class="chips">${chips.map(c=>`<span class="chip">${c}</span>`).join("")}</div></div>`
+    :`<div class="card empty" style="--i:0"><div class="big">🎯</div><p>Defina um limite por categoria para saber quanto ainda pode gastar no mês.</p>
+    <button class="btn" data-act="budsug">Sugerir pelos últimos 3 meses</button></div>`;
+  const brow=r=>`<button class="brow" data-act="bud" data-cat="${esc(r.c.name)}"><span class="em" style="background:${r.c.color}26">${r.c.emoji}</span>
+    <b>${esc(r.c.name)}<small>${brl(r.s)} de ${brl(r.c.budget)}</small></b>${st(r)}
+    <span class="track"><i data-w="${Math.min(r.p,100)}" style="background:${col(r)}"></i>${tick}</span></button>`;
+  const nrow=r=>`<button class="brow nob" data-act="bud" data-cat="${esc(r.c.name)}"><span class="em" style="background:${r.c.color}26">${r.c.emoji}</span>
+    <b>${esc(r.c.name)}</b><span class="bst mut">${r.s?brl(r.s):"Definir"}</span>${ic("chev").replace('class="ic"','class="ic chev"')}</button>`;
+  return `<div class="view orcw rise">${hero}
+    ${withB.length?`<div style="--i:1;margin-top:22px"><h4 class="sett">Com limite${isCur?" · traço = ritmo ideal hoje":""}</h4><div class="card blist">${withB.map(brow).join("")}</div></div>`:""}
+    ${noB.length?`<div style="--i:2;margin-top:22px"><h4 class="sett">Sem limite</h4><div class="card blist">${noB.map(nrow).join("")}</div></div>`:""}
+  </div>`;
+}
+function openBudget(name){
+  const c=S.cats.despesa.find(x=>x.name===name);if(!c)return;editing=null;
+  const avg=round10(avgCat(name)), d=new Date(cur.y,cur.m-1,1), prev=round10(spentIn(`${d.getFullYear()}-${pad(d.getMonth()+1)}`,name));
+  const q=[];if(avg)q.push([avg,"Média 3 meses"]);if(prev&&prev!==avg)q.push([prev,"Mês passado"]);if(c.budget)q.push([0,"Sem limite"]);
+  $("#modal").innerHTML=`<h2>${c.emoji} ${esc(c.name)}<button class="ib" data-act="close" aria-label="Fechar">${ic("x")}</button></h2>
+  <div class="fld valbig"><label>Limite por mês (R$)</label><input id="bud_val" type="number" min="0" step="10" inputmode="decimal" placeholder="0" value="${c.budget||""}" data-cat="${esc(c.name)}"></div>
+  <div class="bginfo"><span>Gasto em ${monthLabel().toLowerCase()}</span><b>${brl(spentIn(mkey(),c.name))}</b></div>
+  ${q.length?`<div class="qchips">${q.map(([v,l])=>`<button class="qchip" data-act="budset" data-v="${v}"><small>${l}</small>${v?brl(v):"—"}</button>`).join("")}</div>`:""}
+  <div class="macts"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="budsave">Salvar</button></div>`;
+  $("#ov").classList.add("show");setTimeout(()=>$("#bud_val")?.focus(),250);
+}
+function saveBud(){
+  const el=$("#bud_val");if(!el)return;const c=S.cats.despesa.find(x=>x.name===el.dataset.cat);if(!c)return;
+  c.budget=Math.max(0,Math.round((parseFloat(el.value)||0)*100)/100);S.catsU=Date.now();save();closeModal();render();okFx();
+  toast(c.budget?`Limite de ${c.name}: ${brl(c.budget)}`:`${c.name} sem limite`);
 }
 function catList(type){
   return S.cats[type].map(c=>`<div class="catrow"><div class="em" style="background:${c.color}26">${c.emoji}</div><b>${esc(c.name)}</b><button class="ib del" data-act="delcat" data-type="${type}" data-name="${esc(c.name)}" aria-label="Remover">${ic("trash")}</button></div>`).join("")
@@ -731,6 +793,11 @@ document.addEventListener("click",e=>{
     case"sync":if(!(SY.url&&SY.key)){view="cfg";sub="sync";render()}else sync(true);break;
     case"syncoff":if(confirm("Desconectar o Google Drive deste aparelho? Seus dados locais continuam aqui e os do Drive não são apagados.")){SY={};saveSY();setSy("off");render();toast("Desconectado")}break;
     case"seed":seed();break;
+    case"bud":openBudget(a.dataset.cat);break;
+    case"budset":$("#bud_val").value=+a.dataset.v||"";break;
+    case"budsave":saveBud();break;
+    case"budsug":{let n=0;S.cats.despesa.forEach(c=>{const v=round10(avgCat(c.name));if(!c.budget&&v){c.budget=v;n++}});
+      if(n){S.catsU=Date.now();save();render();toast(`${n} limite${n>1?"s":""} sugerido${n>1?"s":""} pela média`)}else toast("Ainda não há gastos dos últimos meses para sugerir");break}
     case"sub":sub=a.dataset.v||null;render();scrollTo({top:0});break;
     case"settheme":S.theme=a.dataset.v==="auto"?null:a.dataset.v;save();applyTheme();render();break;
     case"delrec":if(confirm("Encerrar esta conta fixa? Os lançamentos já criados continuam.")){S.rec=S.rec.filter(r=>r.id!==a.dataset.id);S.del[a.dataset.id]=Date.now();save();render();toast("Conta fixa encerrada")}break;
@@ -772,7 +839,7 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape")closeModal();
-  if(e.key==="Enter"&&$("#ov").classList.contains("show")&&e.target.tagName==="INPUT")saveTx();
+  if(e.key==="Enter"&&$("#ov").classList.contains("show")&&e.target.tagName==="INPUT")(e.target.id==="bud_val"?saveBud():saveTx());
 });
 
 /* ============ gestos (celular) ============ */
