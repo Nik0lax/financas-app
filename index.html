@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#141412">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{var t=JSON.parse(localStorage.getItem("meu-controle-financeiro.v1")||"{}").theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;document.querySelector("meta[name=theme-color]").content=t==="light"?"#f3f0e8":"#141412"}catch(e){}</script>
-<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Financeiro">
 <style>
@@ -225,13 +225,17 @@ details ol{margin:10px 0 0 20px;display:flex;flex-direction:column;gap:6px}
 /* abertura, bloqueio, confirmação */
 #splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;transition:opacity .35s var(--ease)}
 #splash.out{opacity:0;pointer-events:none}
-#splash i,#lock i{font-style:normal;width:76px;height:76px;border-radius:22px;background:var(--ink);display:grid;place-items:center;font-size:38px}
-#splash i{animation:splashIn .5s var(--ease) both}
+#splash .appic{width:84px;height:84px;animation:splashIn .5s var(--ease) both}
 @keyframes splashIn{from{transform:scale(.8);opacity:0}}
-#lock{position:fixed;inset:0;z-index:95;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px}
+#lock{position:fixed;inset:0;z-index:95;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px;cursor:pointer;transition:opacity .3s var(--ease)}
 #lock[hidden]{display:none}
-#lock>div{display:flex;flex-direction:column;align-items:center}
-#lock p{margin:18px 0 22px;font-weight:700;font-size:17px}
+#lock.out{opacity:0;pointer-events:none}
+#lock .lk{display:flex;flex-direction:column;align-items:center;gap:26px}
+#lock .appic{width:72px;height:72px}
+.faceid{width:64px;height:64px;fill:none;stroke:var(--acc);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;animation:fid 1.6s ease-in-out infinite}
+#lock.ok .faceid{stroke:var(--green);animation:none}
+@keyframes fid{50%{transform:scale(.92);opacity:.6}}
+#lock p{font-weight:650;font-size:15px;color:var(--mut);min-height:20px}
 #okfx{position:fixed;inset:0;z-index:90;display:grid;place-items:center;pointer-events:none;opacity:0}
 #okfx svg{width:92px;height:92px;padding:14px;border-radius:28px;background:var(--ink);fill:none;stroke-linecap:round;stroke-linejoin:round}
 #okfx circle{stroke:var(--green);stroke-width:3;stroke-dasharray:151;stroke-dashoffset:151}
@@ -378,7 +382,7 @@ button.srow:active,button.srow:hover{background:var(--card2)}
   main{padding:32px clamp(20px,3vw,44px) 60px;width:100%}
   .side{position:sticky;top:0;height:100vh;flex-direction:column;align-items:stretch;gap:4px;padding:22px 14px;border-top:0;border-right:1px solid var(--line);background:var(--bg)}
   .logo{display:flex;align-items:center;gap:10px;padding:4px 10px 22px;font-weight:780;font-size:17px;letter-spacing:-.4px}
-  .logo i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--ink);font-style:normal;font-size:17px}
+  .logo .appic{width:34px;height:34px;flex:none}
   .sp{display:block;flex:1}
   .side .tbtn{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--mut);font-weight:600;font-size:14px}
   .side .tbtn:hover{background:var(--card2);color:var(--txt)}
@@ -415,7 +419,7 @@ button.srow:active,button.srow:hover{background:var(--card2)}
 <body>
 <div class="app">
   <aside class="side">
-    <div class="logo"><i>💰</i><span>Meu Financeiro</span></div>
+    <div class="logo"><svg class="appic" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#1d1b16"/><rect x="128" y="262" width="64" height="110" rx="20" fill="#f3f0e8" opacity=".55"/><rect x="224" y="202" width="64" height="170" rx="20" fill="#f3f0e8"/><rect x="320" y="140" width="64" height="232" rx="20" fill="#e8542a"/><circle cx="352" cy="96" r="22" fill="#e8542a"/></svg><span>Meu Financeiro</span></div>
     <nav class="nav" id="nav"></nav>
     <div class="sp"></div>
     <button class="tbtn" data-act="theme"><span id="themeIc"></span><span>Alternar tema</span></button>
@@ -439,8 +443,8 @@ button.srow:active,button.srow:hover{background:var(--card2)}
 <div class="ov" id="ov"><div class="modal" id="modal"></div></div>
 <div class="toasts" id="toasts"></div>
 <div id="okfx" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg></div>
-<div id="lock" hidden><div><i>💰</i><p>Meu Financeiro está bloqueado</p><button class="btn" data-act="unlock">Desbloquear com Face ID</button></div></div>
-<div id="splash"><i>💰</i></div>
+<div id="lock" hidden data-act="unlock" role="button" aria-label="Entrar com Face ID"><div class="lk"><svg class="appic" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#1d1b16"/><rect x="128" y="262" width="64" height="110" rx="20" fill="#f3f0e8" opacity=".55"/><rect x="224" y="202" width="64" height="170" rx="20" fill="#f3f0e8"/><rect x="320" y="140" width="64" height="232" rx="20" fill="#e8542a"/><circle cx="352" cy="96" r="22" fill="#e8542a"/></svg><svg class="faceid" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 15V9a5 5 0 0 1 5-5h6M33 4h6a5 5 0 0 1 5 5v6M44 33v6a5 5 0 0 1-5 5h-6M15 44H9a5 5 0 0 1-5-5v-6"/><path d="M16 17v4M32 17v4M24 17v10h-2M17 33c4 3.5 10 3.5 14 0"/></svg><p id="lockmsg">Olhe para o iPhone</p></div></div>
+<div id="splash"><svg class="appic" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#1d1b16"/><rect x="128" y="262" width="64" height="110" rx="20" fill="#f3f0e8" opacity=".55"/><rect x="224" y="202" width="64" height="170" rx="20" fill="#f3f0e8"/><rect x="320" y="140" width="64" height="232" rx="20" fill="#e8542a"/><circle cx="352" cy="96" r="22" fill="#e8542a"/></svg></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 
 <script>
@@ -1038,18 +1042,26 @@ async function lockOn(){
     LK={id:b64u(c.rawId)};saveLK();render();toast("Bloqueio com Face ID ativado ✓");
   }catch(e){toast("O Face ID não foi ativado")}
 }
+let unlocking=false;
+function showLock(){const l=$("#lock");l.hidden=false;l.classList.remove("out","ok");$("#lockmsg").textContent="Olhe para o iPhone";unlock()}
 async function unlock(){
-  if(!LK.id){$("#lock").hidden=true;return}
-  try{await navigator.credentials.get({publicKey:{challenge:rndBytes(),allowCredentials:[{type:"public-key",id:unb64u(LK.id)}],userVerification:"required",timeout:60000}});$("#lock").hidden=true}catch(e){}
+  const l=$("#lock");
+  if(!LK.id){l.hidden=true;return}
+  if(unlocking||l.hidden)return;unlocking=true;$("#lockmsg").textContent="Olhe para o iPhone";
+  try{
+    await navigator.credentials.get({publicKey:{challenge:rndBytes(),allowCredentials:[{type:"public-key",id:unb64u(LK.id)}],userVerification:"required",timeout:60000}});
+    l.classList.add("ok");setTimeout(()=>{l.classList.add("out");setTimeout(()=>{l.hidden=true;l.classList.remove("out","ok")},300)},180);
+  }catch(e){$("#lockmsg").textContent="Toque para entrar"}
+  finally{unlocking=false}
 }
 let hiddenAt=0;
 function initLock(){
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){hiddenAt=Date.now();return}
-    if(LK.id&&Date.now()-hiddenAt>60000){$("#lock").hidden=false;unlock()}
+    if(LK.id&&Date.now()-hiddenAt>60000)showLock();
     checkDue();
   });
-  if(LK.id){$("#lock").hidden=false;unlock()}
+  if(LK.id)showLock();
 }
 
 /* ============ avisos ============ */

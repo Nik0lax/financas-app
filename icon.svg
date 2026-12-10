@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícone do app: fundo tinta, barras crescentes em creme e a última em laranja (cores da paleta 60-30-10).
+       Conteúdo dentro da zona segura central (80%) para funcionar como ícone "maskable". -->
+  <rect width="512" height="512" fill="#1d1b16"/>
+  <rect x="128" y="262" width="64" height="110" rx="20" fill="#f3f0e8" opacity=".55"/>
+  <rect x="224" y="202" width="64" height="170" rx="20" fill="#f3f0e8"/>
+  <rect x="320" y="140" width="64" height="232" rx="20" fill="#e8542a"/>
+  <circle cx="352" cy="96" r="22" fill="#e8542a"/>
+</svg>
