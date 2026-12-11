@@ -1081,7 +1081,7 @@ const NOTIF_KEY="mcf.notif.v1";
 let NT=(()=>{try{return JSON.parse(localStorage.getItem(NOTIF_KEY))||{}}catch(e){return {}}})();NT.sent=NT.sent||{};
 NT.t={due:1,bud:1,week:1,daily:0,badge:1,...(NT.t||{})};
 // Servidor de avisos com o app fechado (pasta push/). A URL é pública, não é segredo.
-const PUSH_URL="";
+const PUSH_URL="https://financas-push.gabrielnickz123.workers.dev";
 const saveNT=()=>{try{localStorage.setItem(NOTIF_KEY,JSON.stringify(NT))}catch(e){}};
 const canNotify=()=>NT.on&&"Notification"in window&&Notification.permission==="granted";
 async function notifOn(){
