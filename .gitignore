@@ -1,0 +1,3 @@
+# cache e logs locais do wrangler (Cloudflare)
+.wrangler/
+node_modules/
