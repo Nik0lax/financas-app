@@ -59,3 +59,17 @@ Em **Ajustes → Seus dados**:
 
 A configuração de sincronização (URL e senha) não entra no backup.
 Mesmo usando a sincronização, faça backups de vez em quando.
+
+## Avisos com o app fechado (Cloudflare Worker)
+
+A pasta `push/` tem um Worker que envia os avisos (Web Push) mesmo com o app fechado.
+Ele não recebe lançamentos nem a senha da sincronização: o app manda só o texto dos
+próximos lembretes e o horário de cada um, e o Worker dispara na hora (a cada 15 min).
+As chaves VAPID são criadas pelo próprio Worker e ficam só no KV da sua conta.
+
+Para publicar (na pasta `push/`):
+
+1. `npx wrangler login`
+2. `npx wrangler kv namespace create SUBS` e coloque o `id` em `wrangler.toml`
+3. `npx wrangler deploy`
+4. Coloque a URL do Worker em `PUSH_URL` no `index.html`

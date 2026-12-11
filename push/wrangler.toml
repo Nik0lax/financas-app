@@ -1,0 +1,11 @@
+name = "financas-push"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# Dispara os avisos marcados a cada 15 minutos
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[kv_namespaces]]
+binding = "SUBS"
+id = "COLOQUE_O_ID_DO_KV"

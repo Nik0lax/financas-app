@@ -752,12 +752,12 @@ function recCard(){
     :'<p class="hint" style="margin:0">Marque “Conta fixa” ao criar um lançamento para ele se repetir todo mês.</p>'}</div>`;
 }
 let sub=null;
-const SUBT={sync:"Sincronização",despesa:"Categorias de despesa",receita:"Categorias de receita",rec:"Contas fixas"};
+const SUBT={notif:"Avisos",sync:"Sincronização",despesa:"Categorias de despesa",receita:"Categorias de receita",rec:"Contas fixas"};
 const srow=(icon,label,detail,attrs,right)=>`<${attrs?"button":"div"} class="srow" ${attrs||""}><span class="si">${ic(icon)}</span><b>${label}${detail?`<small>${detail}</small>`:""}</b>${right===undefined?`${ic("chev").replace('class="ic"','class="ic chev"')}`:right}</${attrs?"button":"div"}>`;
 const swc=(act,on,label)=>`<button class="sw" role="switch" aria-checked="${on}" aria-label="${label}" data-act="${act}"></button>`;
 function viewCfg(){
   if(sub){
-    const body=sub==="sync"?syncCard():sub==="rec"?recCard():`<div class="card">${catList(sub)}</div>`;
+    const body=sub==="notif"?notifCard():sub==="sync"?syncCard():sub==="rec"?recCard():`<div class="card">${catList(sub)}</div>`;
     return `<div class="view cfgw subv"><button class="back" data-act="sub" data-v="">${ic("back")}Ajustes</button>${body}</div>`;
   }
   const on=SY.url&&SY.key, nt=NT.on&&"Notification"in window&&Notification.permission==="granted";
@@ -770,8 +770,8 @@ function viewCfg(){
   </div><p class="setf">${on?"Seus dados ficam neste aparelho e no seu Google Drive.":"Sem sincronização, os dados ficam só neste aparelho."}</p></div>
   <div style="--i:1"><h4 class="sett">Segurança e avisos</h4><div class="set">
     ${srow("lock","Bloquear com Face ID","Ao abrir e após 1 min fora do app",null,swc("lock",!!LK.id,"Bloquear com Face ID"))}
-    ${srow("bell","Avisos","Orçamento no limite e contas vencendo",null,swc("notif",!!nt,"Avisos"))}
-  </div><p class="setf">Avisos no iPhone pedem iOS 16.4 ou mais novo, com o app na Tela de Início.</p></div>
+    ${srow("bell","Avisos",nt?(NT.push?"Ligados, também com o app fechado":"Ligados"):"Contas, orçamento e resumo da semana",'data-act="sub" data-v="notif"',`<span class="dt">${nt?"Ligados":"Desligados"}</span>${ic("chev").replace('class="ic"','class="ic chev"')}`)}
+  </div></div>
   <div style="--i:2"><h4 class="sett">Organização</h4><div class="set">
     ${srow("tag","Categorias de despesa","",'data-act="sub" data-v="despesa"',`<span class="dt">${S.cats.despesa.length}</span>${ic("chev").replace('class="ic"','class="ic chev"')}`)}
     ${srow("tag","Categorias de receita","",'data-act="sub" data-v="receita"',`<span class="dt">${S.cats.receita.length}</span>${ic("chev").replace('class="ic"','class="ic chev"')}`)}
@@ -797,7 +797,7 @@ function render(){
   $("#view").innerHTML={dash:viewDash,tx:viewTx,orc:viewOrc,cfg:viewCfg}[view]();
   if(view==="tx")renderTxList();
   if(view==="cfg")updateSyStatus();
-  playAnims();
+  playAnims();queueNotif();
 }
 function buildChrome(){
   $("#nav").innerHTML=[["dash","dash","Início"],["tx","list","Lançamentos"],["orc","target","Orçamento"],["cfg","cog","Ajustes"]].map(([v,i,l])=>`<button data-act="nav" data-v="${v}">${ic(i)}<span>${l}</span></button>`).join("");
@@ -964,7 +964,9 @@ document.addEventListener("click",e=>{
     case"delrec":if(confirm("Encerrar esta conta fixa? Os lançamentos já criados continuam.")){S.rec=S.rec.filter(r=>r.id!==a.dataset.id);S.del[a.dataset.id]=Date.now();save();render();toast("Conta fixa encerrada")}break;
     case"lock":if(LK.id){if(confirm("Desativar o bloqueio com Face ID?")){LK={};saveLK();render();toast("Bloqueio desativado")}}else lockOn();break;
     case"unlock":unlock();break;
-    case"notif":if(NT.on&&"Notification"in window&&Notification.permission==="granted"){NT.on=false;saveNT();render();toast("Avisos desativados")}else notifOn();break;
+    case"notif":if(NT.on&&"Notification"in window&&Notification.permission==="granted"){if(NT.push)pushOff(true);NT.on=false;saveNT();updBadge();render();toast("Avisos desativados")}else notifOn();break;
+    case"ntt":{const k=a.dataset.v;NT.t[k]=NT.t[k]?0:1;saveNT();render();queueNotif();break}
+    case"pushsw":if(NT.push)pushOff();else pushOn();break;
     case"clear":if(confirm("Apagar TODOS os lançamentos e restaurar as categorias padrão? Esta ação não pode ser desfeita.")){const del={...S.del};S.tx.forEach(t=>del[t.id]=Date.now());S.rec.forEach(r=>del[r.id]=Date.now());const th=S.theme;S=defaults();S.theme=th;S.del=del;S.catsU=Date.now();save();render();toast("Dados apagados")}break;
     case"exjson":{const name=`financas-backup-${todayStr()}.json`,txt=JSON.stringify(S,null,1),f=new File([txt],name,{type:"application/json"});
       if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:"Backup financeiro"}).catch(()=>{});
@@ -1077,13 +1079,16 @@ function initLock(){
 /* ============ avisos ============ */
 const NOTIF_KEY="mcf.notif.v1";
 let NT=(()=>{try{return JSON.parse(localStorage.getItem(NOTIF_KEY))||{}}catch(e){return {}}})();NT.sent=NT.sent||{};
+NT.t={due:1,bud:1,week:1,daily:0,badge:1,...(NT.t||{})};
+// Servidor de avisos com o app fechado (pasta push/). A URL é pública, não é segredo.
+const PUSH_URL="";
 const saveNT=()=>{try{localStorage.setItem(NOTIF_KEY,JSON.stringify(NT))}catch(e){}};
 const canNotify=()=>NT.on&&"Notification"in window&&Notification.permission==="granted";
 async function notifOn(){
   if(!("Notification"in window)){toast("No iPhone, os avisos funcionam com o app na Tela de Início (iOS 16.4 ou mais novo)");return}
   const p=await Notification.requestPermission();
   if(p!=="granted"){toast("Permissão de avisos negada");return}
-  NT.on=true;saveNT();render();notify("Avisos ativados","Você será avisado sobre orçamento e contas fixas.","on");
+  NT.on=true;saveNT();render();notify("Avisos ativados","Você será avisado sobre orçamento e contas fixas.","on");checkDue();
 }
 async function notify(title,body,tag){
   if(!canNotify()){toast(title);return}
@@ -1092,15 +1097,94 @@ async function notify(title,body,tag){
 }
 function once(key,fn){if(NT.sent[key])return;NT.sent[key]=Date.now();saveNT();fn()}
 function checkBudget(cat,date){
+  if(!NT.t.bud)return;
   const k=date.slice(0,7),c=S.cats.despesa.find(x=>x.name===cat);if(!c||!c.budget)return;
   const s=S.tx.filter(t=>t.type==="despesa"&&t.cat===cat&&t.date.startsWith(k)).reduce((a,t)=>a+t.value,0),p=s/c.budget*100;
   if(p>=100)once(`b100-${k}-${cat}`,()=>notify(`${c.emoji} ${cat}: orçamento estourado`,`${brl(s)} de ${brl(c.budget)} no mês`,"b-"+cat));
   else if(p>=80)once(`b80-${k}-${cat}`,()=>notify(`${c.emoji} ${cat}: ${p.toFixed(0)}% do orçamento`,`Restam ${brl(c.budget-s)} este mês`,"b-"+cat));
 }
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+// contas fixas de despesa que vencem de hoje até daqui a `days` dias (inclui meses ainda não gerados)
+function upcoming(days){
+  const out=[],t0=new Date();t0.setHours(0,0,0,0);
+  (S.rec||[]).filter(r=>r.type==="despesa").forEach(r=>{for(let m=0;m<3;m++){
+    const d=new Date(t0.getFullYear(),t0.getMonth()+m,1),k=ymd(d).slice(0,7);if(k<r.start)continue;
+    const dt=new Date(d.getFullYear(),d.getMonth(),Math.min(r.day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));
+    const diff=Math.round((dt-t0)/864e5);if(diff<0||diff>days)continue;
+    const id=r.id+"-"+k;if(S.del[id]!==undefined)continue;const x=S.tx.find(t=>t.id===id)||r;
+    out.push({id,date:dt,diff,desc:x.desc||x.cat,value:x.value})}});
+  return out.sort((a,b)=>a.date-b.date);
+}
+function weekSummary(end){// semana de segunda a domingo terminando em `end`
+  const a=new Date(end);a.setDate(a.getDate()-6);const from=ymd(a),to=ymd(end);
+  const l=S.tx.filter(t=>t.type==="despesa"&&t.date>=from&&t.date<=to),tot=l.reduce((s,t)=>s+t.value,0);
+  if(!l.length)return ["Resumo da semana","Nenhuma despesa lançada nesta semana."];
+  const by={};l.forEach(t=>by[t.cat]=(by[t.cat]||0)+t.value);const [c,v]=Object.entries(by).sort((x,y)=>y[1]-x[1])[0];
+  return [`Resumo da semana: ${brl(tot)} em despesas`,`${l.length} lançamento${l.length>1?"s":""} · mais em ${c} (${brl(v)})`];
+}
 function checkDue(){
+  updBadge();
   if(!canNotify())return;
-  const t=todayStr(),d=new Date();d.setDate(d.getDate()+1);const tm=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-  S.tx.filter(x=>x.rec&&x.type==="despesa"&&(x.date===t||x.date===tm)).forEach(x=>once("due-"+x.id,()=>notify(`${x.date===t?"Vence hoje":"Vence amanhã"}: ${x.desc||x.cat}`,brl(x.value),"due-"+x.id)));
+  if(NT.t.due)upcoming(1).forEach(x=>once("due-"+x.id,()=>notify(`${x.diff?"Vence amanhã":"Vence hoje"}: ${x.desc}`,brl(x.value),"due-"+x.id)));
+  if(NT.t.week){const n=new Date(),sun=new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay(),18);
+    if(n>=sun)once("week-"+ymd(sun),()=>{const [ti,bo]=weekSummary(sun);notify(ti,bo,"week")})}
+}
+function updBadge(){
+  if(!("setAppBadge"in navigator))return;
+  const n=NT.t.badge&&canNotify()?upcoming(3).length:0;
+  try{(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}
+}
+/* ---- avisos com o app fechado (Web Push pelo Worker em push/) ---- */
+const hashStr=x=>{let h=5381;for(let i=0;i<x.length;i++)h=(h*33^x.charCodeAt(i))>>>0;return h.toString(36)};
+function pushItems(){
+  const now=Date.now(),it=[],at=(d,h)=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),h).getTime();
+  const bills=upcoming(35),badgeAt=d=>bills.filter(b=>b.date>=d&&(b.date-d)<=3*864e5).length;
+  if(NT.t.due)bills.forEach(b=>{
+    const dv=new Date(b.date);dv.setDate(dv.getDate()-1);
+    it.push({at:at(dv,9),title:`Vence amanhã: ${b.desc}`,body:brl(b.value),tag:"due-"+b.id,badge:badgeAt(dv)});
+    it.push({at:at(b.date,9),title:`Vence hoje: ${b.desc}`,body:brl(b.value),tag:"due-"+b.id,badge:badgeAt(b.date)})});
+  const t0=new Date();t0.setHours(0,0,0,0);
+  for(let i=0;i<35;i++){const d=new Date(t0);d.setDate(d.getDate()+i);
+    if(NT.t.week&&d.getDay()===0)it.push({at:at(d,19),title:"Resumo da semana",body:"Toque para ver quanto você gastou nesta semana.",tag:"week"});
+    if(NT.t.daily&&i<7&&!S.tx.some(t=>!t.rec&&t.date===ymd(d)))it.push({at:at(d,21),title:"Lançou seus gastos hoje?",body:"Você ainda não lançou nada hoje. Toque para lançar.",tag:"daily"})}
+  return it.filter(x=>x.at>now).sort((a,b)=>a.at-b.at).slice(0,120);
+}
+async function pushReg(){const r=await navigator.serviceWorker?.ready;return r?.pushManager?r:null}
+async function pushSend(test){
+  if(!(PUSH_URL&&NT.push&&canNotify()))return;
+  const reg=await pushReg(),s=await reg?.pushManager.getSubscription();if(!s)return;
+  const items=pushItems(),sig=hashStr(JSON.stringify(items)+s.endpoint);if(!test&&sig===NT.psig)return;
+  const r=await fetch(PUSH_URL+"/sub",{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({sub:s.toJSON(),items,test:!!test})});
+  if(!r.ok)throw new Error("Erro "+r.status);NT.psig=sig;saveNT();
+}
+async function pushOn(){
+  if(!canNotify()){await notifOn();if(!canNotify())return}
+  const reg=await pushReg();if(!reg){toast("Este aparelho não aceita avisos com o app fechado");return}
+  try{
+    const {key}=await (await fetch(PUSH_URL+"/vapid")).json();
+    const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(key)});
+    NT.push=true;NT.psig="";saveNT();await pushSend(true);render();toast("Avisos com o app fechado ativados");
+  }catch(e){NT.push=false;saveNT();render();toast("Não foi possível ativar: "+(e.message||e))}
+}
+async function pushOff(quiet){
+  NT.push=false;NT.psig="";saveNT();
+  try{const reg=await pushReg(),s=await reg?.pushManager.getSubscription();
+    if(s){await fetch(PUSH_URL+"/unsub",{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({sub:s.toJSON()})}).catch(()=>{});await s.unsubscribe()}}catch(e){}
+  if(!quiet){render();toast("Avisos com o app fechado desativados")}
+}
+let ntTimer;function queueNotif(){clearTimeout(ntTimer);ntTimer=setTimeout(()=>{updBadge();pushSend().catch(()=>{})},2500)}
+function notifCard(){
+  const ok=canNotify(),sw=(k,l)=>`<button class="sw" role="switch" aria-checked="${!!NT.t[k]}" aria-label="${l}" data-act="ntt" data-v="${k}"></button>`;
+  const rows=[["due","repeat","Contas fixas","Na véspera e no dia do vencimento"],["bud","tag","Orçamento","Ao chegar em 80% e em 100% do limite"],
+    ["week","sheet","Resumo da semana","Domingo à noite"],["daily","edit","Lembrete de lançar","Às 21h, se você não lançou nada no dia"],["badge","bell","Número no ícone","Contas que vencem nos próximos 3 dias"]];
+  return `<div class="set">${srow("bell","Permitir avisos",ok?"Ligados neste aparelho":"Desligados neste aparelho",null,swc("notif",ok,"Permitir avisos"))}</div>
+  <p class="setf">No iPhone, os avisos pedem iOS 16.4 ou mais novo, com o app na Tela de Início.</p>
+  ${ok?`<h4 class="sett">O que avisar</h4><div class="set">${rows.map(([k,i,l,d])=>srow(i,l,d,null,sw(k,l))).join("")}</div>
+  <p class="setf">O lembrete de lançar só chega com os avisos com o app fechado ligados.</p>
+  <h4 class="sett">Com o app fechado</h4><div class="set">${PUSH_URL
+    ?srow("cloud","Avisos com o app fechado",NT.push?"Ligados: chegam mesmo sem abrir o app":"Contas, resumo e lembrete chegam sem abrir o app",null,`<button class="sw" role="switch" aria-checked="${!!NT.push}" aria-label="Avisos com o app fechado" data-act="pushsw"></button>`)
+    :srow("cloud","Avisos com o app fechado","Servidor de avisos ainda não configurado",null,"")}</div>
+  <p class="setf">O servidor de avisos recebe só o texto dos próximos lembretes, nunca seus lançamentos completos nem a senha da sincronização.</p>`:""}`;
 }
 
 /* ============ animação de confirmação e abertura ============ */
