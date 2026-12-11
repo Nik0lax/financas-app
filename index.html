@@ -864,7 +864,10 @@ function saveTx(){
   if(!date) return shake($("#f_date"));
   if(!cat) return toast("Escolha uma categoria");
   const base={type:mtype,cat,desc:fd.desc.trim(),method:fd.method,value:v};
-  if(editing){Object.assign(editing,base,{date,u:Date.now()})}
+  if(editing){/* a sincronização pode ter trocado os objetos da lista com o formulário aberto: busca pela id */
+    const id=editing.id;let t=S.tx.find(x=>x.id===id);
+    if(!t){t={...editing};delete S.del[id];S.tx.push(t)}
+    Object.assign(t,base,{date,u:Date.now()});editing=t}
   else{
     const n=fd.rep==="parc"?Math.max(2,Math.min(60,parseInt(fd.n)||2)):1;
     if(fd.rep==="fixo"){S.rec.push({id:uid(),u:Date.now(),day:+date.slice(8,10),start:date.slice(0,7),...base});genRec()}
